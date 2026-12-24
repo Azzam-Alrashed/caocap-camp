@@ -16,6 +16,14 @@ function highlight(src) {
   return html + esc(src.slice(at));
 }
 
+/** العدد مع معدوده كما تقتضيه العربية: خط واحد، خطان، 3 خطوط، 20 خطاً، 100 خط. */
+const counted = (n, [one, two, few, many, hundred]) => {
+  const r = n % 100;
+  return n === 1 ? one : n === 2 ? two : `${n} ${r > 10 ? many : r > 2 ? few : hundred}`;
+};
+export const summary = (lines, steps) =>
+  `تم. رسم برنامجك ${counted(lines, ['خطاً واحداً', 'خطين', 'خطوط', 'خطاً', 'خط'])} في ${counted(steps, ['خطوة واحدة', 'خطوتين', 'خطوات', 'خطوة', 'خطوة'])}.`;
+
 const OPS = { '*': '×', '/': '÷' };
 function tree(n) {
   const li = (label, kids = [], kind = '') =>
@@ -101,7 +109,7 @@ export function startPlayground(root, { still = false } = {}) {
     try {
       result = evaluate(area.value);
       const n = result.lines.length;
-      status.textContent = n ? `تم. رسم برنامجك ${n} ${n > 10 ? 'خطاً' : 'خطوط'} في ${result.steps} خطوة.` : 'تم. برنامجك لم يرسم شيئاً. جرّب «تقدّم 100».';
+      status.textContent = n ? summary(n, result.steps) : 'تم. برنامجك لم يرسم شيئاً. جرّب «تقدّم 100».';
       outBox.textContent = result.output.join('\n'); outBox.hidden = !result.output.length;
       $('[data-view="tokens"]', root).innerHTML = result.tokens.filter((t) => t.type !== 'comment')
         .map((t) => `<span class="chip t-${t.type}">${esc(area.value.slice(t.start, t.end))}</span>`).join('');

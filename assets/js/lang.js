@@ -42,11 +42,12 @@ export function tokenize(src) {
     if (c === '\n') { line++; i++; continue; }
     if (/\s/.test(c) || c === '\u200f' || c === '\u200e') { i++; continue; }
     if (c === '#') { while (i < src.length && src[i] !== '\n') i++; out.push({ type: 'comment', start, end: i, line }); continue; }
-    if (c === '"' || c === '«') {
-      const close = c === '«' ? '»' : '"';
+    if ('"«“”„'.includes(c)) {
+      // لوحات مفاتيح الجوال تستبدل " بعلامات مائلة، فنقبلها كما هي
+      const close = c === '«' ? '»' : c === '"' ? '"' : '“”"';
       let j = i + 1;
-      while (j < src.length && src[j] !== close && src[j] !== '\n') j++;
-      if (src[j] !== close) throw new LangError('النص يحتاج إلى علامة إغلاق', line);
+      while (j < src.length && !close.includes(src[j]) && src[j] !== '\n') j++;
+      if (j >= src.length || src[j] === '\n') throw new LangError('النص يحتاج إلى علامة إغلاق', line);
       out.push({ type: 'string', value: src.slice(i + 1, j), start, end: j + 1, line });
       i = j + 1; continue;
     }
@@ -66,7 +67,7 @@ export function tokenize(src) {
       out.push({ type: kw ? 'keyword' : 'name', value: kw ?? word, raw, start, end: i, line }); continue;
     }
     const two = src.slice(i, i + 2);
-    const alias = { '×': '*', '÷': '/', '،': ',', '≤': '<=', '≥': '>=', '−': '-' };
+    const alias = { '×': '*', '÷': '/', '،': ',', '≤': '<=', '≥': '>=', '−': '-', '–': '-', '—': '-' };
     if (['<=', '>=', '==', '!='].includes(two)) { out.push({ type: 'op', value: two, start, end: i += 2, line }); continue; }
     const one = alias[c] ?? c;
     if ('+-*/%<>=(){},'.includes(one) || one === '<=' || one === '>=') { out.push({ type: 'op', value: one, start, end: ++i, line }); continue; }
@@ -190,7 +191,7 @@ export function parse(tokens) {
   return { type: 'program', body };
 }
 
-const MAX_STEPS = 60000, MAX_DEPTH = 200;
+const MAX_STEPS = 60000, MAX_DEPTH = 200, MAX_TEXT = 10000;
 
 /** المرحلة الثالثة: تنفيذ الشجرة. يُعيد الخطوط المرسومة والنصوص المطبوعة. */
 export function run(ast) {
@@ -210,7 +211,11 @@ export function run(ast) {
         return env.get(e.name);
       case 'binary': {
         const a = value(e.left, env, line), b = value(e.right, env, line);
-        if (e.op === '+' && (typeof a === 'string' || typeof b === 'string')) return `${a}${b}`;
+        if (e.op === '+' && (typeof a === 'string' || typeof b === 'string')) {
+          const text = `${a}${b}`;
+          if (text.length > MAX_TEXT) throw new LangError('النص طويل جداً. جرّب نصاً أقصر أو تكراراً أقل', line);
+          return text;
+        }
         if (e.op === '==') return a === b;
         if (e.op === '!=') return a !== b;
         num(a, line); num(b, line);

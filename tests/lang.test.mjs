@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluate, tokenize, normalize, SAMPLES, LangError } from '../assets/js/lang.js';
+import { summary } from '../assets/js/playground.js';
 
 const fails = (src, re, line) =>
   assert.throws(() => evaluate(src), (e) => e instanceof LangError && re.test(e.message) && (line === undefined || e.line === line));
@@ -47,4 +48,24 @@ test('الأخطاء واضحة وتذكر رقم السطر', () => {
 test('البرامج التي لا تنتهي تتوقف بأمان', () => {
   fails('كرّر 99999999 { دُر 1 }', /طويل/);
   fails('عرّف ل(ن) { ل(ن) }\nل(1)', /بلا توقف/);
+});
+
+test('علامات الاقتباس والشرطات التي تكتبها الجوالات مقبولة', () => {
+  for (const s of ['“مرحباً”', '”مرحباً“', '„مرحباً“', '“مرحباً"', '«مرحباً»']) assert.deepEqual(evaluate(`اطبع ${s}`).output, ['مرحباً'], s);
+  assert.deepEqual(evaluate('اطبع "قال “نعم” لك"').output, ['قال “نعم” لك']);
+  assert.deepEqual(evaluate('اطبع 5 – 2').output, ['3']);
+  fails('اطبع “مرحباً\nتقدّم 5', /إغلاق/, 1);
+});
+
+test('النص الذي يتضاعف بلا حد يتوقف برسالة واضحة', () => {
+  fails('س = "ا"\nكرّر 60 { س = س + س }', /النص طويل/, 2);
+});
+
+test('رسالة النجاح تطابق العدد والمعدود', () => {
+  const says = (l, s, want) => assert.equal(summary(l, s), `تم. رسم برنامجك ${want}.`);
+  says(1, 1, 'خطاً واحداً في خطوة واحدة');
+  says(2, 2, 'خطين في خطوتين');
+  says(5, 10, '5 خطوط في 10 خطوات');
+  says(11, 20, '11 خطاً في 20 خطوة');
+  says(100, 103, '100 خط في 103 خطوات');
 });
