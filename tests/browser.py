@@ -36,6 +36,14 @@ SPLIT = '''[...document.querySelectorAll('body *')].filter(e => /flex|grid/.test
   && e.querySelector(':scope>bdi') && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => e.textContent.trim().slice(0, 40)).join(' / ')'''
 
 
+# تباين إطار التركيز مع الخلفية التي يُرسم عليها، وهل يغطي الشريط الثابت العنصر المختار
+RING = '''() => { const e = document.activeElement, rgb = (c) => c.match(/[\\d.]+/g).map(Number);
+  const lum = (c) => { const [r, g, b] = c.map((v) => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+  let b = e.parentElement; while (b && (rgb(getComputedStyle(b).backgroundColor)[3] ?? 1) < 1) b = b.parentElement;
+  const s = getComputedStyle(e), [x, y] = [lum(rgb(s.outlineColor)), lum(rgb(getComputedStyle(b).backgroundColor))], r = e.getBoundingClientRect();
+  return { text: e.textContent.trim().slice(0, 30), solid: s.outlineStyle === 'solid', ratio: (Math.max(x, y) + .05) / (Math.min(x, y) + .05), clear: e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 2)) }; }'''
+
+
 async def visit(browser, url, size, mobile):
     tag = 'mobile' if mobile else 'desktop'
     ctx = await browser.new_context(viewport={'width': size[0], 'height': size[1]}, is_mobile=mobile, has_touch=mobile, device_scale_factor=2 if mobile else 1, locale='ar')
@@ -118,6 +126,15 @@ async def visit(browser, url, size, mobile):
         await page.mouse.move(0, 0); await page.wait_for_timeout(400); rest = await bg()
         await page.hover(sel); await page.wait_for_timeout(400); return await bg() == rest
     check(f'{tag}: اسم القسم المختار يبقى واضحاً تحت المؤشر', await keeps('.faq-nav [aria-current]')); await shot('hover')
+    # لوحة المفاتيح: الإطار واضح على الخلفية الفاتحة، والسؤال لا يختفي تحت الشريط عند الرجوع إلى الأعلى
+    await page.emulate_media(reduced_motion='reduce'); await page.goto(url + 'faq.html'); await page.focus('.still .btn'); rings = []
+    for _ in range(20): await page.keyboard.press('Shift+Tab'); await page.wait_for_timeout(60); rings.append(await page.evaluate(RING))
+    await page.wait_for_timeout(500); await shot('focus')
+    check(f'{tag}: إطار التركيز واضح في الأسئلة', all(r['solid'] and r['ratio'] >= 3 for r in rings), str(rings[0]))
+    check(f'{tag}: السؤال المختار بلوحة المفاتيح لا يغطيه الشريط', all(r['clear'] for r in rings), str([r['text'] for r in rings if not r['clear']]))
+    await page.goto(url); await page.focus('.trainer .btn'); await page.keyboard.press('Tab'); r = await page.evaluate(RING)
+    check(f'{tag}: إطار التركيز واضح في قسم المدرب', r['solid'] and r['ratio'] >= 3, str(r))
+    await page.emulate_media(reduced_motion='no-preference')
     # الرجوع بزر المتصفح يعيد ملء الخانات، فيجب أن يطابقها ما يظهر في الصفحة
     await page.goto(url)
     for sel in ('.samples [aria-pressed=true]', '.tabs [aria-selected=true]'):

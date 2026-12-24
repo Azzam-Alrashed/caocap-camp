@@ -28,7 +28,9 @@ p{text-wrap:pretty}
 .wrap{width:min(1160px,100% - 40px);margin-inline:auto}
 .sr,.skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .skip:focus{position:fixed;inset:10px 10px auto auto;z-index:99;background:#fff;color:var(--ink);padding:8px 16px;border-radius:8px}
-:focus-visible{outline:3px solid var(--sky);outline-offset:3px;border-radius:6px}
+:focus-visible{outline:3px solid var(--ring,var(--sky));outline-offset:3px;border-radius:6px}
+/* الأزرق الفاتح لا يكاد يُرى على الأبيض، فالإطار هناك أزرق أغمق */
+.week,.work,.trainer,.pay,.ask,.faq-body{--ring:var(--blue)}.pricing,.heis{--ring:var(--sky)}
 [hidden]{display:none!important}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.55em;min-height:52px;padding:.55em 1.6em;border-radius:999px;background:var(--blue);color:#fff;font-weight:600;text-decoration:none;transition:background .2s,transform .2s var(--ease)}
@@ -249,7 +251,7 @@ form{display:grid}.join form{grid-template-columns:1fr 1fr;gap:18px}
   .voices,.steps,.doors{grid-template-columns:1fr}
   .faq-body{grid-template-columns:minmax(0,1fr)}
   .faq-nav{display:flex;overflow-x:auto;top:62px;z-index:5;background:var(--paper);margin-inline:-20px;padding:10px 20px;scrollbar-width:none;border-bottom:1px solid var(--line)}.faq-nav a{white-space:nowrap}
-  .faq-group{scroll-margin-top:62px}
+  html:has(.faq-nav){scroll-padding-top:140px}.faq-group{scroll-margin-top:10px}
   .levels{position:relative;padding-inline-start:26px}
   .levels::before,.levels::after{content:"";position:absolute;inset-inline-start:4px;top:0;width:3px;height:100%;border-radius:3px;background:#223a7c}
   .levels::after{background:linear-gradient(#2f6bff,#9ad4ff);height:calc(var(--trip,0)*100%)}
