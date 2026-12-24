@@ -55,9 +55,11 @@ async def visit(browser, url, size, mobile):
     for n in ('journey', 'week', 'work', 'trainer', 'price', 'faq', 'join'):
         await page.evaluate("s=>document.querySelector(s).scrollIntoView({behavior:'instant'})", '#' + n); await page.wait_for_timeout(900); await shot(n)
     await go('.pricing')
-    for who, months, want in (('student', 1, '2,625'), ('student', 12, '218.75'), ('student', 24, '109.38'), ('full', 1, '5,250'), ('full', 12, '437.50'), ('full', 24, '218.75')):
+    for who, months, want in (('student', 12, '218.75'), ('student', 24, '109.38'), ('full', 1, '5,250'), ('full', 12, '437.50'), ('full', 24, '218.75'), ('student', 1, '2,625')):
         await page.click(f'.seg label:has([value={who}])'); await page.click(f'.seg label:has([value="{months}"])'); await page.wait_for_timeout(620)
         got = await page.inner_text('.amount'); check(f'{tag}: السعر {who}/{months}', got == want, got)
+        said = await page.text_content('.price-said'); check(f'{tag}: قارئ الشاشة يسمع السعر {who}/{months}', said.startswith(want + ' ريال'), said)
+    check(f'{tag}: الرقم المتحرك لا يُعلن', await page.evaluate("!document.querySelector('.amount').closest('[aria-live],[role=status]')"))
     await page.fill('[name=name]', 'سارة')
     href = await page.get_attribute('.send', 'href')
     check(f'{tag}: رابط واتساب جاهز', href.startswith('https://wa.me/966559279486?text=') and 'سارة' in await page.inner_text('.msg'))

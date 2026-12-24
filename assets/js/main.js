@@ -50,10 +50,11 @@ const price = $('.pricing');
 if (price) {
   const PLANS = { student: 2625, full: 5250 };
   const money = (n) => n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
-  let shown = PLANS.student, raf = 0;
+  let shown = PLANS.student, goal = shown, raf = 0;
   const update = () => {
     const who = $('[name=who]:checked', price).value, months = +$('[name=months]:checked', price).value;
     const total = PLANS[who], each = Math.round((total / months) * 100 + 1e-7) / 100;
+    goal = each;
     $('.old', price).hidden = who !== 'student';
     $('.unit', price).textContent = months > 1 ? 'ريال في الشهر' : 'ريال';
     $('.total', price).textContent = months > 1 ? `${months} دفعة شهرية، والمجموع ${money(total)} ريال` : 'دفعة واحدة، دون أي رسوم لاحقة على التدريب';
@@ -68,7 +69,9 @@ if (price) {
     };
     step(t0);
   };
-  price.addEventListener('change', update); update();
+  // الرقم الظاهر يعدّ تدريجياً، فيُعلن السعر النهائي وحده لقارئ الشاشة
+  const say = () => { $('.price-said', price).textContent = `${money(goal)} ${$('.unit', price).textContent}. ${$('.total', price).textContent}`; };
+  price.addEventListener('change', () => { update(); say(); }); update();
 }
 
 /* التسجيل: يجهّز الرسالة ولا يرسل شيئاً */
