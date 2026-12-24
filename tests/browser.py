@@ -69,6 +69,8 @@ async def visit(browser, url, size, mobile):
     check(f'{tag}: لا تمرير أفقي في الأسئلة', await fits())
     await page.fill('.faq-search input', 'السعر')
     check(f'{tag}: البحث يجد نتائج', await page.locator('.faq-group details:not([hidden])').count() > 0)
+    await page.fill('.faq-search input', 'ضمان الوظيفة'); await page.wait_for_timeout(300); await shot('search')
+    check(f'{tag}: البحث يجد سؤال ضمان الوظيفة', await page.is_visible('#job-1') and await page.is_hidden('#price-1'))
     await page.goto(url + '404.html'); await page.wait_for_timeout(300)
     check(f'{tag}: لا أخطاء في الصفحات', not errors, '; '.join(errors[:4]))
     await ctx.close()

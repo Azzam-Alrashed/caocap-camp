@@ -32,7 +32,7 @@
 
 ```bash
 npm run build   # يعيد إنشاء index.html وfaq.html و404.html
-npm test        # يختبر اللغة العربية الصغيرة
+npm test        # يختبر لغة الرسم والبحث والروابط
 npm start       # يشغّل الموقع على http://localhost:8080
 ```
 

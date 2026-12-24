@@ -1,20 +1,13 @@
-import { normalize } from './lang.js';
+import { clean, match, parse } from './search.js';
 
 const box = document.querySelector('.faq-search input'), count = document.querySelector('.faq-count');
 const groups = [...document.querySelectorAll('.faq-group')];
 const items = [...document.querySelectorAll('.faq-group details')].map((d) => ({ d, group: d.closest('.faq-group'), text: clean(d.textContent) }));
 
-// ال التعريف والواو لا تمنع العثور على السؤال: «السعر» تجد «سعر»
-function clean(s) { return normalize(s.toLowerCase()).replace(/ة/g, 'ه').replace(/[^\p{L}\p{N}+ ]/gu, ' '); }
-const stem = (w) => w.replace(/^(وال|بال|لل|ال|و)(?=.{3})/, '');
-// كلمات يبحث بها الناس ولا تظهر بلفظها في الأسئلة
-const SAME = { ماك: 'mac', لابتوب: 'حاسب', كمبيوتر: 'حاسب', بايثون: 'python', سويفت: 'swift', تقسيط: 'دفعات', قسط: 'دفعات', اقساط: 'دفعات', فلوس: 'سعر', تكلفه: 'سعر', رسوم: 'رسوم', بنات: 'طالبات', انجليزي: 'انجليزيه', شغل: 'وظيف', توظيف: 'وظيف', هكر: 'اختراق', اونلاين: 'بعد', وقت: 'ساعه', جامعه: 'جامع' };
-const word = (w) => SAME[w] ?? SAME[stem(w)] ?? stem(w);
-
 function search() {
-  const words = clean(box.value).split(/\s+/).filter((w) => w.length > 1).map(word);
+  const words = parse(box.value), hits = match(items.map((i) => i.text), words);
   let n = 0;
-  for (const it of items) { const hit = words.every((w) => it.text.includes(w)); it.d.hidden = !hit; n += hit; }
+  items.forEach((it, i) => { it.d.hidden = !hits[i]; n += hits[i]; });
   for (const g of groups) g.hidden = !items.some((i) => i.group === g && !i.d.hidden);
   document.querySelector('.faq-empty').hidden = n > 0;
   count.textContent = !words.length ? `${items.length} سؤالاً وجواباً` : n === 0 ? '' : n === 1 ? 'نتيجة واحدة' : n === 2 ? 'نتيجتان' : `${n} ${n < 11 ? 'نتائج' : 'نتيجة'}`;
