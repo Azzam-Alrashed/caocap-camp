@@ -57,6 +57,15 @@ async def visit(browser, url, size, mobile):
     check(f'{tag}: المثال الأول رسم 5 خطوط', 'رسم برنامجك 5' in await page.inner_text('.status'))
     await page.fill('.editor textarea', 'كرر ٤ {\n  تقدم ٩٠\n  در ٩٠\n}'); await page.click('.run')
     check(f'{tag}: برنامج الزائر يعمل', 'رسم برنامجك 4' in await page.inner_text('.status'))
+    if mobile:
+        # الزر في أسفل الشاشة والنتيجة تحته: التشغيل يُظهرها، والخطأ لا يحرّك الصفحة
+        low = lambda: page.evaluate("document.querySelector('.run').scrollIntoView({behavior:'instant',block:'end'})")
+        await low(); await page.click('.run'); await page.wait_for_timeout(1500); await shot('run')
+        box = await page.evaluate("(() => { const r = document.querySelector('.draw').getBoundingClientRect(); return [r.top, r.bottom, document.querySelector('.top').offsetHeight, innerHeight]; })()")
+        check(f'{tag}: الرسم يظهر كاملاً بعد التشغيل', box[0] >= box[2] and box[1] <= box[3] + 1, str(box))
+        await page.fill('.editor textarea', 'قفز ٣'); await low(); await page.wait_for_timeout(300)
+        before = await page.evaluate('scrollY'); await page.click('.run'); await page.wait_for_timeout(900)
+        check(f'{tag}: الخطأ لا يبعد الزائر عن الكود', abs(await page.evaluate('scrollY') - before) < 20, f"{before} {await page.evaluate('scrollY')}")
     await page.fill('.editor textarea', 'تقدم ٩٠\nقفز ٣'); await page.click('.run')
     check(f'{tag}: الخطأ يذكر رقم السطر', 'السطر 2' in await page.inner_text('.status'))
 
@@ -116,6 +125,10 @@ async def visit(browser, url, size, mobile):
     check(f'{tag}: السعر يطابق الاختيار بعد الرجوع', await page.is_checked('[name=who][value=full]') and await page.inner_text('.amount') == '437.50')
     await go('.join-grid'); await page.wait_for_timeout(900); await shot('return')
 
+    if mobile:
+        # من كتب كوده قبل أن تظهر لوحة الرسم لا يُستبدل كوده بالمثال الأول
+        await page.goto(url); await page.fill('.editor textarea', 'تقدم ٥٠'); await go('.draw'); await page.wait_for_timeout(700)
+        check(f'{tag}: كود الزائر يبقى حين تظهر لوحة الرسم', await page.input_value('.editor textarea') == 'تقدم ٥٠')
     await page.goto(url + '404.html'); await page.wait_for_timeout(300)
     check(f'{tag}: لا أخطاء في الصفحات', not errors, '; '.join(errors[:4]))
     await ctx.close()

@@ -115,10 +115,12 @@ export function startPlayground(root, { still = false } = {}) {
         .map((t) => `<span class="chip t-${t.type}">${esc(area.value.slice(t.start, t.end))}</span>`).join('');
       $('[data-view="tree"]', root).innerHTML = `<ul class="ast">${tree(result.ast)}</ul>`;
       animate();
+      return true;
     } catch (e) {
       if (!(e instanceof LangError)) throw e;
       root.classList.add('has-error');
       status.textContent = `السطر ${e.line}: ${e.message}.`;
+      return false;
     }
   };
 
@@ -132,7 +134,8 @@ export function startPlayground(root, { still = false } = {}) {
   area.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); execute(); }
   });
-  $('.run', root).addEventListener('click', execute);
+  // على الجوال تقع النتيجة تحت الزر، فنقرّبها بأقل تمرير. وعند الخطأ نبقى عند الكود ورسالته
+  $('.run', root).addEventListener('click', () => { if (execute()) $('.stage', root).scrollIntoView({ block: 'nearest' }); });
   root.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => load(b.dataset.sample)));
 
   const tabs = [...root.querySelectorAll('[role=tab]')];
@@ -150,8 +153,10 @@ export function startPlayground(root, { still = false } = {}) {
   });
 
   new ResizeObserver(draw).observe(canvas);
-  area.value = SAMPLES.star.code; sync();
+  area.value = SAMPLES.star.code; hint.textContent = SAMPLES.star.hint; sync();
   // يبدأ الرسم حين يصل إليه الزائر، لا قبل ذلك
   const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); load('star'); } }, { threshold: 0.35 });
   io.observe(canvas);
+  // من كتب أو اختار مثالاً أو شغّل قبل ذلك، لا نستبدل كوده بالمثال الأول
+  for (const type of ['input', 'click']) $('.side', root).addEventListener(type, (e) => { if (type === 'input' || e.target.closest('button')) io.disconnect(); });
 }
