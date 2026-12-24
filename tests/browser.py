@@ -167,6 +167,13 @@ async def visit(browser, url, size, mobile):
     check(f'{tag}: السعر يطابق الاختيار بعد الرجوع', await page.is_checked('[name=who][value=full]') and await page.inner_text('.amount') == '437.50')
     await go('.join-grid'); await page.wait_for_timeout(900); await shot('return')
 
+    # من يكبّر خط المتصفح يجب أن يصل إلى أزرار الغلاف والقائمة: لا يغطيها رائد الفضاء ولا تخرج من الشاشة
+    for zoom in (130, 150, 200):
+        if zoom == 200 and size[0] < 360: continue
+        await page.goto(url); await page.add_style_tag(content=f'html{{font-size:{zoom}%!important}}'); await page.wait_for_timeout(1500); await shot(f'zoom-{zoom}')
+        hidden = await page.evaluate('''[...document.querySelectorAll('.hero .btn, .top > .btn, .burger')].filter((e) => { const b = e.getBoundingClientRect(); if (!b.width) return false;
+          return [.1, .5, .9].some((x) => { e.scrollIntoView({ behavior: 'instant', block: 'center' }); const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2); return !e.contains(at); }); }).map((e) => e.textContent.trim() || e.className).join(' / ')''')
+        check(f'{tag}: الأزرار ظاهرة مع خط {zoom}%', not hidden and await fits(), hidden or 'تمرير أفقي')
     if mobile:
         # من كتب كوده قبل أن تظهر لوحة الرسم لا يُستبدل كوده بالمثال الأول
         await page.goto(url); await page.fill('.editor textarea', 'تقدم ٥٠'); await go('.draw'); await page.wait_for_timeout(700)
