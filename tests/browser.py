@@ -31,6 +31,11 @@ def serve():
     return f'http://127.0.0.1:{s.server_port}/caocap-camp/'
 
 
+# نص مباشر بجانب كلمة معزولة داخل flex أو grid ينقسم إلى أعمدة وتتفكك الجملة
+SPLIT = '''[...document.querySelectorAll('body *')].filter(e => /flex|grid/.test(getComputedStyle(e).display)
+  && e.querySelector(':scope>bdi') && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => e.textContent.trim().slice(0, 40)).join(' / ')'''
+
+
 async def visit(browser, url, size, mobile):
     tag = 'mobile' if mobile else 'desktop'
     ctx = await browser.new_context(viewport={'width': size[0], 'height': size[1]}, is_mobile=mobile, has_touch=mobile, device_scale_factor=2 if mobile else 1, locale='ar')
@@ -45,6 +50,8 @@ async def visit(browser, url, size, mobile):
     await page.goto(url); await page.wait_for_timeout(1800); await shot('home')
     check(f'{tag}: الكوكب يعمل', await page.evaluate("document.querySelector('.hero').classList.contains('live')"))
     check(f'{tag}: لا تمرير أفقي في الرئيسية', await fits())
+
+    split = await page.evaluate(SPLIT); check(f'{tag}: الجمل لا تنقسم في الرئيسية', not split, split)
 
     await go('.lab'); await page.wait_for_timeout(2600); await shot('code')
     check(f'{tag}: المثال الأول رسم 5 خطوط', 'رسم برنامجك 5' in await page.inner_text('.status'))
@@ -67,9 +74,15 @@ async def visit(browser, url, size, mobile):
     if mobile:
         await page.click('.burger'); await page.wait_for_timeout(350); await shot('menu')
         check(f'{tag}: القائمة تفتح', await page.is_visible('.nav a'))
+        check(f'{tag}: القائمة لا تغطي الشريط العلوي', await page.evaluate("document.querySelector('.top').offsetHeight <= document.querySelector('.nav').offsetTop"))
+        await page.set_viewport_size({'width': 568, 'height': 320}); await page.wait_for_timeout(350)
+        end = await page.evaluate("(() => { const n = document.querySelector('.nav'); n.scrollTop = 9999; return [n.lastElementChild.getBoundingClientRect().bottom, innerHeight, n.classList.contains('open')]; })()")
+        check(f'{tag}: آخر رابط في القائمة يظهر والجوال بالعرض', end[2] and end[0] <= end[1], str(end))
+        await page.set_viewport_size({'width': size[0], 'height': size[1]})
 
     await page.goto(url + 'faq.html'); await page.wait_for_timeout(500); await shot('questions')
     check(f'{tag}: لا تمرير أفقي في الأسئلة', await fits())
+    split = await page.evaluate(SPLIT); check(f'{tag}: الجمل لا تنقسم في الأسئلة', not split, split)
     await page.fill('.faq-search input', 'السعر')
     check(f'{tag}: البحث يجد نتائج', await page.locator('.faq-group details:not([hidden])').count() > 0)
     await page.fill('.faq-search input', 'ضمان الوظيفة'); await page.wait_for_timeout(300); await shot('search')
@@ -101,6 +114,7 @@ async def main():
         await visit(b, url, (1366, 820), False)
         await visit(b, url, (390, 844), True)
         await visit(b, url, (360, 640), True)
+        await visit(b, url, (320, 568), True)
         await b.close()
     print(f'\n{"نجحت كل الفحوص" if not failed else f"فشل {len(failed)}"}')
     sys.exit(bool(failed))

@@ -7,6 +7,8 @@ const icon = (n) => readFileSync(new URL(`src/icons/${n}.svg`, root), 'utf8').re
 const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 // يعزل الكلمات اللاتينية حتى لا تختلط الاتجاهات داخل الجملة العربية
 const bidi = (s) => s.replace(/(?<![\w/.#="'-])([A-Za-z](?:[A-Za-z0-9+]|\.(?=[A-Za-z]))*(?: (?:and |of )?[A-Z][A-Za-z0-9+]*)*)/g, '<bdi>$1</bdi>');
+// داخل عنصر flex يصير كل جزء من الجملة عموداً مستقلاً، فنجمعها في عنصر واحد
+const line = (s) => `<span>${bidi(s)}</span>`;
 const rich = (s) => s.split(/(\[[^\]]+\]\([^)]+\))/).map((p) => {
   const m = p.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
   return m ? `<a href="${attr(m[2])}"${/^https/.test(m[2]) ? ' target="_blank" rel="noopener"' : ''}>${bidi(m[1])}</a>` : bidi(p);
@@ -85,7 +87,7 @@ const days = [
 ];
 const session = [[10, 'مراجعة'], [30, 'شرح الفكرة'], [35, 'تطبيق مباشر'], [15, 'أسئلة ومهمة']];
 
-const qa = (items, id, open) => items.map(([q, a], i) => `<details id="${id}-${i + 1}"${open === i ? ' open' : ''}><summary>${bidi(q)}${icon('chevron-down')}</summary><div class="a"><p>${rich(a)}</p></div></details>`).join('\n');
+const qa = (items, id, open) => items.map(([q, a], i) => `<details id="${id}-${i + 1}"${open === i ? ' open' : ''}><summary>${line(q)}${icon('chevron-down')}</summary><div class="a"><p>${rich(a)}</p></div></details>`).join('\n');
 const top = faq.flatMap((c) => c.items.map((it, i) => [...it, `${c.id}-${i + 1}`])).filter((x) => x[2] === 1);
 const pick = ['start-1', 'classes-6', 'device-1', 'job-1', 'job-3', 'job-6'].map((id) => top.find((x) => x[3] === id));
 const count = faq.reduce((a, c) => a + c.items.length, 0);
@@ -152,7 +154,7 @@ const home = `
   (<b>إذا</b> (أصغر ن ٢) ١
     (ضرب ن (مضروب (طرح ن ١))))))
 (<b>اطبع</b> (مضروب ٥))</pre><p class="result"><span>الناتج</span><strong>120</strong></p></div>
-      <figure class="rise"><blockquote>«كان صعب جداً، ونوعاً ما شفته مستحيل. مع توجيهك ومساعدتك سهّلت الأمر كثير جداً… تجربة جداً جميلة ومفيدة»</blockquote><figcaption>أحمد، متدرب في المعسكر<a href="https://github.com/dnjor/Heisenberg" ${ext}>شاهد المشروع على <bdi>GitHub</bdi>${icon('arrow-left')}</a></figcaption></figure>
+      <figure class="rise"><blockquote>«كان صعب جداً، ونوعاً ما شفته مستحيل. مع توجيهك ومساعدتك سهّلت الأمر كثير جداً… تجربة جداً جميلة ومفيدة»</blockquote><figcaption>أحمد، متدرب في المعسكر<a href="https://github.com/dnjor/Heisenberg" ${ext}>${line('شاهد المشروع على GitHub')}${icon('arrow-left')}</a></figcaption></figure>
     </div>
     <ul class="voices rise">
       <li><q>اليوم شرح جداً رائع بجد، يعطيك العافية</q><span>دعاء، متدربة في المعسكر</span></li>
@@ -186,14 +188,14 @@ const home = `
       <p class="sr price-said" role="status"></p>
       <div class="fine" hidden><p>الدفعة أعلاه هي السعر مقسوماً على عدد الأشهر، قبل أي رسوم أو هامش ربح تضيفه الشركة. وتحدد تابي أو تمارا الدفعة النهائية وأهليتك، ويظهران لك قبل تأكيد الدفع.</p><p>متوافق مع الشريعة. شركة تابي للتمويل (شركة مساهمة) خاضعة لرقابة وإشراف البنك المركزي السعودي. اتصل على <bdi>800 111 0999</bdi></p><p>شركة تمارا للتمويل (مساهمة مقفلة سعودية). خاضعة لرقابة وإشراف البنك المركزي السعودي بموجب ترخيص رقم: 95/أش/202502.</p></div>
     </form>
-    <div class="scope rise"><div><h3>يشمل السعر</h3><ul>${['الحصص المباشرة، الخصوصية والجماعية', 'تسجيلات الحصص', 'مراجعة كودك ومشاريعك', 'التهيئة للشهادات الاحترافية والتسجيل فيها', 'السيرة الذاتية وحساب LinkedIn والمقابلات التجريبية', 'الإرشاد المستمر حتى تتوظف'].map((x) => `<li>${icon('check')}${bidi(x)}</li>`).join('')}</ul></div><div><h3>لا يشمل</h3><ul class="no"><li>${icon('minus')}رسوم اختبارات الشهادات الاحترافية</li><li>${icon('minus')}ضمان الوظيفة، فالقرار لجهة العمل</li><li>${icon('minus')}شهادة من المعسكر، فنحن لا نصدر شهادات</li></ul></div></div>
+    <div class="scope rise"><div><h3>يشمل السعر</h3><ul>${['الحصص المباشرة، الخصوصية والجماعية', 'تسجيلات الحصص', 'مراجعة كودك ومشاريعك', 'التهيئة للشهادات الاحترافية والتسجيل فيها', 'السيرة الذاتية وحساب LinkedIn والمقابلات التجريبية', 'الإرشاد المستمر حتى تتوظف'].map((x) => `<li>${icon('check')}${line(x)}</li>`).join('')}</ul></div><div><h3>لا يشمل</h3><ul class="no"><li>${icon('minus')}رسوم اختبارات الشهادات الاحترافية</li><li>${icon('minus')}ضمان الوظيفة، فالقرار لجهة العمل</li><li>${icon('minus')}شهادة من المعسكر، فنحن لا نصدر شهادات</li></ul></div></div>
   </div>
 </section>
 
 <section class="ask" id="faq">
   <div class="wrap">
     <div class="head rise"><h2>أسئلة يسألها الجميع</h2><p><a class="more" href="faq.html">اقرأ كل الأسئلة، وعددها ${count}${icon('arrow-left')}</a></p></div>
-    <div class="qa rise">${pick.map(([q, a, , id]) => `<details id="home-${id}"><summary>${bidi(q)}${icon('chevron-down')}</summary><div class="a"><p>${rich(a).replaceAll('href="index.html#', 'href="#')}</p></div></details>`).join('\n')}</div>
+    <div class="qa rise">${pick.map(([q, a, , id]) => `<details id="home-${id}"><summary>${line(q)}${icon('chevron-down')}</summary><div class="a"><p>${rich(a).replaceAll('href="index.html#', 'href="#')}</p></div></details>`).join('\n')}</div>
   </div>
 </section>
 
