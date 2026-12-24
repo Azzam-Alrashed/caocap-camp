@@ -202,7 +202,7 @@ const home = `
 <section class="ask" id="faq">
   <div class="wrap">
     <div class="head rise"><h2>أسئلة يسألها الجميع</h2><p><a class="more" href="faq.html">اقرأ كل الأسئلة، وعددها ${count}${icon('arrow-left')}</a></p></div>
-    <div class="qa rise">${pick.map(([q, a, , id]) => `<details id="home-${id}"><summary>${line(q)}${icon('chevron-down')}</summary><div class="a"><p>${rich(a).replaceAll('href="index.html#', 'href="#')}</p></div></details>`).join('\n')}</div>
+    <div class="qa rise">${pick.map(([q, a, , id]) => `<details id="home-${id}"><summary>${line(q)}${icon('chevron-down')}</summary><div class="a"><p>${rich(a)}</p></div></details>`).join('\n')}</div>
   </div>
 </section>
 
@@ -247,7 +247,8 @@ const course = {
 const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.flatMap((c) => c.items).map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: plain(a) } })) };
 
 const out = (f, s) => writeFileSync(new URL(f, root), s.replace(/\n{3,}/g, '\n\n'));
-out('index.html', page({ file: 'index.html', title: site.title, description: site.description, body: home, cls: 'home', ld: course }));
+// الزائر يفتح الرئيسية من /caocap-camp/، فرابط index.html منها يعيد تحميل الصفحة ويمسح كوده وخانات التسجيل. نجعلها روابط داخل الصفحة
+out('index.html', page({ file: 'index.html', title: site.title, description: site.description, body: home, cls: 'home', ld: course }).replace(/href="index\.html(?:#([^"]*))?"/g, 'href="#$1"'));
 out('faq.html', page({ file: 'faq.html', title: 'أسئلة وأجوبة عن معسكر كوكب', description: `إجابات ${count} سؤالاً عن معسكر كوكب: الحصص، والمنهج، والجهاز، والسعر، والشهادات، والوظيفة.`, body: faqPage, cls: 'faq-page', script: 'faq.js', ld: faqLd }));
 out('404.html', page({ file: '404.html', title: 'الصفحة غير موجودة', description: site.description, body: lost, cls: 'dark' }).replace(/(href|src)="(?!https?:|\/|#|mailto)([^"]+)"/g, '$1="/caocap-camp/$2"').replace('<link rel="canonical"', '<meta name="robots" content="noindex">\n<link rel="canonical"'));
 out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site.url}</loc></url><url><loc>${site.url}faq.html</loc></url></urlset>\n`);

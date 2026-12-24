@@ -182,6 +182,14 @@ async def visit(browser, url, size, mobile):
         hidden = await page.evaluate('''[...document.querySelectorAll('.hero .btn, .top > .btn, .burger')].filter((e) => { const b = e.getBoundingClientRect(); if (!b.width) return false;
           return [.1, .5, .9].some((x) => { e.scrollIntoView({ behavior: 'instant', block: 'center' }); const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2); return !e.contains(at); }); }).map((e) => e.textContent.trim() || e.className).join(' / ')''')
         check(f'{tag}: الأزرار ظاهرة مع خط {zoom}%', not hidden and await fits(), hidden or 'تمرير أفقي')
+    # روابط الشريط العلوي في الرئيسية تنقل إلى القسم دون إعادة تحميل، فيبقى كود الزائر وما كتبه في التسجيل
+    await page.goto(url); await page.fill('.editor textarea', 'تقدم ٥٠'); await page.fill('[name=name]', 'سارة')
+    for sel, to in (('.nav a[href$="#price"]', '#price'), ('.top > .btn', '#join'), ('.top .brand', '.hero')):
+        if mobile and 'nav' in sel: await page.click('.burger'); await page.wait_for_timeout(350)
+        await page.click(sel); await page.wait_for_timeout(1800)
+        top = await page.evaluate("s => document.querySelector(s).getBoundingClientRect().top", to)
+        kept = await page.input_value('.editor textarea') == 'تقدم ٥٠' and await page.input_value('[name=name]') == 'سارة'
+        check(f'{tag}: رابط {to} يصل إلى قسمه ويحفظ ما كتبه الزائر', kept and -2 <= top <= 120, f'{kept} {top}')
     if mobile:
         # من كتب كوده قبل أن تظهر لوحة الرسم لا يُستبدل كوده بالمثال الأول
         await page.goto(url); await page.fill('.editor textarea', 'تقدم ٥٠'); await go('.draw'); await page.wait_for_timeout(700)

@@ -34,3 +34,8 @@ test('كل سكربت تحتاجه الصفحة يُحمّل مبكراً، ول
     assert.deepEqual(early.sort(), [...need].sort(), f);
   }
 });
+
+test('روابط الرئيسية إلى أقسامها لا تعيد تحميل الصفحة', () => {
+  assert.doesNotMatch(read('index.html'), /href="index\.html/);
+  for (const f of ['faq.html', '404.html']) assert.match(read(f), /href="[^"]*index\.html#join"/, f);
+});
