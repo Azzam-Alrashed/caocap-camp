@@ -1,0 +1,90 @@
+"""يفحص الموقع في متصفح حقيقي على مقاس الجوال والكمبيوتر.
+
+التشغيل:  python3 tests/browser.py [مجلد لحفظ اللقطات]
+يحتاج إلى playwright لبايثون ومتصفح Chrome أو Chromium. يخرج برمز 1 إذا فشل أي فحص.
+"""
+import asyncio, functools, http.server, os, pathlib, shutil, sys, tempfile, threading
+from playwright.async_api import async_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SHOTS = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
+failed = []
+
+
+def check(name, ok, info=''):
+    print(('ok    ' if ok else 'FAIL  ') + name + (f'  [{info}]' if info and not ok else ''))
+    if not ok:
+        failed.append(name)
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+
+def serve():
+    # الموقع منشور تحت /caocap-camp/ فنحاكي المسار نفسه
+    base = tempfile.mkdtemp()
+    os.symlink(ROOT, os.path.join(base, 'caocap-camp'))
+    s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=base))
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    return f'http://127.0.0.1:{s.server_port}/caocap-camp/'
+
+
+async def visit(browser, url, size, mobile):
+    tag = 'mobile' if mobile else 'desktop'
+    ctx = await browser.new_context(viewport={'width': size[0], 'height': size[1]}, is_mobile=mobile, has_touch=mobile, device_scale_factor=2 if mobile else 1, locale='ar')
+    page = await ctx.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('response', lambda r: errors.append(f'{r.status} {r.url}') if r.status >= 400 and r.url.startswith(url) else None)
+    shot = lambda n: page.screenshot(path=str(SHOTS / f'{tag}-{n}.png')) if SHOTS else asyncio.sleep(0)
+    go = lambda s: page.evaluate("s=>document.querySelector(s).scrollIntoView({behavior:'instant',block:'center'})", s)
+    fits = lambda: page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+
+    await page.goto(url); await page.wait_for_timeout(1800); await shot('home')
+    check(f'{tag}: الكوكب يعمل', await page.evaluate("document.querySelector('.hero').classList.contains('live')"))
+    check(f'{tag}: لا تمرير أفقي في الرئيسية', await fits())
+
+    await go('.lab'); await page.wait_for_timeout(2600); await shot('code')
+    check(f'{tag}: المثال الأول رسم 5 خطوط', 'رسم برنامجك 5' in await page.inner_text('.status'))
+    await page.fill('.editor textarea', 'كرر ٤ {\n  تقدم ٩٠\n  در ٩٠\n}'); await page.click('.run')
+    check(f'{tag}: برنامج الزائر يعمل', 'رسم برنامجك 4' in await page.inner_text('.status'))
+    await page.fill('.editor textarea', 'تقدم ٩٠\nقفز ٣'); await page.click('.run')
+    check(f'{tag}: الخطأ يذكر رقم السطر', 'السطر 2' in await page.inner_text('.status'))
+
+    for n in ('journey', 'week', 'work', 'trainer', 'price', 'faq', 'join'):
+        await page.evaluate("s=>document.querySelector(s).scrollIntoView({behavior:'instant'})", '#' + n); await page.wait_for_timeout(900); await shot(n)
+    await go('.pricing')
+    for who, months, want in (('student', 1, '2,625'), ('student', 12, '218.75'), ('student', 24, '109.38'), ('full', 1, '5,250'), ('full', 12, '437.50'), ('full', 24, '218.75')):
+        await page.click(f'.seg label:has([value={who}])'); await page.click(f'.seg label:has([value="{months}"])'); await page.wait_for_timeout(620)
+        got = await page.inner_text('.amount'); check(f'{tag}: السعر {who}/{months}', got == want, got)
+    await page.fill('[name=name]', 'سارة')
+    href = await page.get_attribute('.send', 'href')
+    check(f'{tag}: رابط واتساب جاهز', href.startswith('https://wa.me/966559279486?text=') and 'سارة' in await page.inner_text('.msg'))
+    if mobile:
+        await page.click('.burger'); await page.wait_for_timeout(350); await shot('menu')
+        check(f'{tag}: القائمة تفتح', await page.is_visible('.nav a'))
+
+    await page.goto(url + 'faq.html'); await page.wait_for_timeout(500); await shot('questions')
+    check(f'{tag}: لا تمرير أفقي في الأسئلة', await fits())
+    await page.fill('.faq-search input', 'السعر')
+    check(f'{tag}: البحث يجد نتائج', await page.locator('.faq-group details:not([hidden])').count() > 0)
+    await page.goto(url + '404.html'); await page.wait_for_timeout(300)
+    check(f'{tag}: لا أخطاء في الصفحات', not errors, '; '.join(errors[:4]))
+    await ctx.close()
+
+
+async def main():
+    if SHOTS: SHOTS.mkdir(parents=True, exist_ok=True)
+    chrome = next((p for p in map(shutil.which, ('google-chrome', 'chromium', 'chromium-browser')) if p), None)
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=chrome, args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+        url = serve()
+        await visit(b, url, (1366, 820), False)
+        await visit(b, url, (390, 844), True)
+        await visit(b, url, (360, 640), True)
+        await b.close()
+    print(f'\n{"نجحت كل الفحوص" if not failed else f"فشل {len(failed)}"}')
+    sys.exit(bool(failed))
+
+asyncio.run(main())
