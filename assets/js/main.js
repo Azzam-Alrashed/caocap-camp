@@ -1,0 +1,92 @@
+import { startPlanet } from './planet.js';
+import { startPlayground } from './playground.js';
+import { startJourney } from './journey.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.documentElement.classList.add('js');
+
+/* القائمة */
+const nav = $('.nav'), burger = $('.burger');
+const toggle = (open) => { nav.classList.toggle('open', open); burger.setAttribute('aria-expanded', open); };
+burger?.addEventListener('click', () => toggle(!nav.classList.contains('open')));
+$$('.nav a').forEach((a) => a.addEventListener('click', () => toggle(false)));
+addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
+
+/* الغلاف */
+const hero = $('.hero');
+if (hero) {
+  const planet = startPlanet($('.hero canvas'), { still });
+  if (planet) hero.classList.add('live');
+  const move = () => {
+    const p = Math.min(1, scrollY / hero.offsetHeight);
+    hero.style.setProperty('--p', p.toFixed(3));
+    planet?.lift(p);
+  };
+  if (!still) {
+    addEventListener('scroll', move, { passive: true }); move();
+    hero.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      const x = (e.clientX / innerWidth) * 2 - 1;
+      planet?.aim(x); hero.style.setProperty('--mx', x.toFixed(3));
+    });
+  }
+}
+
+const lab = $('.lab'); if (lab) startPlayground(lab, { still });
+const trip = $('.journey'); if (trip) startJourney(trip, { still });
+
+/* الظهور عند الوصول */
+const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' });
+$$('.rise').forEach((e) => seen.observe(e));
+
+/* لغة أحمد: المخرجات تظهر بعد الكود */
+const demo = $('.heis');
+if (demo) new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); demo.classList.add('ran'); } }, { threshold: 0.6 }).observe(demo);
+
+/* السعر */
+const price = $('.pricing');
+if (price) {
+  const PLANS = { student: 2625, full: 5250 };
+  const money = (n) => n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  let shown = PLANS.student, raf = 0;
+  const update = () => {
+    const who = $('[name=who]:checked', price).value, months = +$('[name=months]:checked', price).value;
+    const total = PLANS[who], each = Math.round((total / months) * 100 + 1e-7) / 100;
+    $('.old', price).hidden = who !== 'student';
+    $('.unit', price).textContent = months > 1 ? 'ريال في الشهر' : 'ريال';
+    $('.total', price).textContent = months > 1 ? `${months} دفعة شهرية، والمجموع ${money(total)} ريال` : 'دفعة واحدة، دون أي رسوم لاحقة على التدريب';
+    $('.by-tabby', price).hidden = months !== 12; $('.by-tamara', price).hidden = months === 1;
+    $('.fine', price).hidden = months === 1;
+    cancelAnimationFrame(raf);
+    const from = shown, t0 = performance.now(), num = $('.amount', price);
+    const step = (now) => {
+      const p = still ? 1 : Math.min(1, Math.max(0, (now - t0) / 480)), v = from + (each - from) * (1 - Math.pow(1 - p, 3));
+      shown = v; num.textContent = p < 1 ? Math.round(v).toLocaleString('en-US') : money(each);
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    step(t0);
+  };
+  price.addEventListener('change', update); update();
+}
+
+/* التسجيل: يجهّز الرسالة ولا يرسل شيئاً */
+const form = $('.join form');
+if (form) {
+  const compose = () => {
+    const f = new FormData(form), name = (f.get('name') || '').trim();
+    return [
+      'السلام عليكم، أرغب في التسجيل في معسكر كوكب.', '',
+      name && `الاسم: ${name}`, `الحالة: ${f.get('state')}`, `خبرتي: ${f.get('level')}`, `طريقة الدفع: ${f.get('pay')}`,
+      f.get('state').startsWith('طالب') && 'سأرسل بريدي الجامعي أو ما يثبت دراستي.',
+      f.get('state').startsWith('ولي') && 'أسجّل ابني أو ابنتي، وسأتولى الدفع.',
+    ].filter((x) => x !== false && x !== '' || x === '').filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n');
+  };
+  const view = $('.join .msg');
+  const sync = () => { view.textContent = compose(); };
+  form.addEventListener('input', sync); sync();
+  form.addEventListener('submit', (e) => { e.preventDefault(); open(`${form.action}?text=${encodeURIComponent(compose())}`, '_blank', 'noopener'); });
+}
+
+console.log('%cمعسكر كوكب', 'font:700 28px sans-serif;color:#1f5eff', '\nفتحت أدوات المطوّر؟ أنت في المكان الصحيح.\nالكود كاملاً: https://github.com/Azzam-Alrashed/caocap-camp');
