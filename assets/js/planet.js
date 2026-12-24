@@ -44,22 +44,27 @@ void main(){
   gl_FragColor=vec4(col,1.);
 }`;
 
-export function startPlanet(canvas, { still = false } = {}) {
+export function startPlanet(canvas, { still = false, onLive = () => {} } = {}) {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
   if (!gl) return null;
   const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERT));
-  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG));
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
-  gl.useProgram(prog);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.bindAttribLocation(prog, 0, 'p');
-  gl.vertexAttribPointer(gl.getAttribLocation(prog, 'p'), 2, gl.FLOAT, false, 0, 0);
-  const u = Object.fromEntries(['res', 't', 'lift', 'aim'].map((n) => [n, gl.getUniformLocation(prog, n)]));
+  let u;
+  const setup = () => {
+    const prog = gl.createProgram();
+    gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const p = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(p);
+    gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+    u = Object.fromEntries(['res', 't', 'lift', 'aim'].map((n) => [n, gl.getUniformLocation(prog, n)]));
+    return true;
+  };
+  if (!setup()) return null;
 
   let scale = Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1.4 : 1.25);
   let visible = true, aim = 0, target = 0, lift = 0, last = 0, slow = 0, raf = 0;
@@ -87,6 +92,10 @@ export function startPlanet(canvas, { still = false } = {}) {
     draw(now);
   };
   const wake = () => { if (!raf && visible && !still) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+
+  // قد يسحب الجوال ذاكرة الرسم حين ينتقل الزائر إلى تطبيق آخر: تظهر الصورة الثابتة، ثم يُبنى الكوكب من جديد
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); onLive(false); });
+  canvas.addEventListener('webglcontextrestored', () => { if (setup()) { draw(performance.now()); onLive(true); } });
 
   draw(performance.now());
   if (still) addEventListener('resize', () => draw(0));

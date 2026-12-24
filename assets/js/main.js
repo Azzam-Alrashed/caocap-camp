@@ -23,7 +23,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) { if (n
 /* الغلاف */
 const hero = $('.hero');
 if (hero) {
-  const planet = startPlanet($('.hero canvas'), { still });
+  const planet = startPlanet($('.hero canvas'), { still, onLive: (on) => hero.classList.toggle('live', on) });
   if (planet) hero.classList.add('live');
   const move = () => {
     const p = Math.min(1, scrollY / hero.offsetHeight);

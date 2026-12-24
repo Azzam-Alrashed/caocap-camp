@@ -57,6 +57,13 @@ async def visit(browser, url, size, mobile):
 
     await page.goto(url); await page.wait_for_timeout(1800); await shot('home')
     check(f'{tag}: الكوكب يعمل', await page.evaluate("document.querySelector('.hero').classList.contains('live')"))
+    # الجوال قد يسحب ذاكرة الرسم: تظهر الصورة الثابتة بدل الفراغ، ثم يعود الكوكب. نقرأ نقطة من أسفل الكوكب لنتأكد أنه رُسم
+    hero = lambda: page.evaluate("(() => { const h = document.querySelector('.hero'); return [h.classList.contains('live'), getComputedStyle(h).backgroundImage.includes('earth')]; })()")
+    await page.evaluate("window.lose = document.querySelector('.hero canvas').getContext('webgl').getExtension('WEBGL_lose_context'); lose.loseContext()"); await page.wait_for_timeout(300)
+    check(f'{tag}: صورة الكوكب تظهر إذا توقف الرسم', await hero() == [False, True], str(await hero()))
+    await page.evaluate('lose.restoreContext()'); await page.wait_for_timeout(1500); await shot('planet')
+    blue = await page.evaluate("new Promise((done) => requestAnimationFrame(() => { const c = document.querySelector('.hero canvas'), g = c.getContext('webgl'), p = new Uint8Array(4); g.drawArrays(g.TRIANGLES, 0, 3); g.readPixels(c.width >> 1, c.height >> 3, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); done(p[2]); }))")
+    check(f'{tag}: الكوكب يعود بعد توقف الرسم', (await hero())[0] and blue > 60, f'{await hero()} {blue}')
     check(f'{tag}: لا تمرير أفقي في الرئيسية', await fits())
 
     split = await page.evaluate(SPLIT); check(f'{tag}: الجمل لا تنقسم في الرئيسية', not split, split)
