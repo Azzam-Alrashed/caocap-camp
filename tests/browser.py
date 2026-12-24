@@ -167,6 +167,14 @@ async def visit(browser, url, size, mobile):
     check(f'{tag}: السعر يطابق الاختيار بعد الرجوع', await page.is_checked('[name=who][value=full]') and await page.inner_text('.amount') == '437.50')
     await go('.join-grid'); await page.wait_for_timeout(900); await shot('return')
 
+    # رقم الهاتف في تفاصيل الدفعات يبقى في سطر واحد على كل المقاسات، فلا يبدو كأنه رقمان
+    broken = []
+    for w in (320, 360, 390, 430, 768, 1024):
+        await page.set_viewport_size({'width': w, 'height': size[1]})
+        if await page.evaluate("[...document.querySelectorAll('.fine bdi')].some((e) => e.getClientRects().length !== 1)") or not await fits(): broken.append(w)
+    check(f'{tag}: رقم الهاتف في تفاصيل الدفعات لا ينقسم', not broken, str(broken))
+    await page.set_viewport_size({'width': size[0], 'height': size[1]})
+
     # من يكبّر خط المتصفح يجب أن يصل إلى أزرار الغلاف والقائمة: لا يغطيها رائد الفضاء ولا تخرج من الشاشة
     for zoom in (130, 150, 200):
         if zoom == 200 and size[0] < 360: continue
