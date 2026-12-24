@@ -4,6 +4,7 @@
 يحتاج إلى playwright لبايثون ومتصفح Chrome أو Chromium. يخرج برمز 1 إذا فشل أي فحص.
 """
 import asyncio, functools, http.server, os, pathlib, shutil, sys, tempfile, threading
+from urllib.parse import unquote
 from playwright.async_api import async_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -73,6 +74,19 @@ async def visit(browser, url, size, mobile):
     check(f'{tag}: البحث يجد نتائج', await page.locator('.faq-group details:not([hidden])').count() > 0)
     await page.fill('.faq-search input', 'ضمان الوظيفة'); await page.wait_for_timeout(300); await shot('search')
     check(f'{tag}: البحث يجد سؤال ضمان الوظيفة', await page.is_visible('#job-1') and await page.is_hidden('#price-1'))
+    # الرجوع بزر المتصفح يعيد ملء الخانات، فيجب أن يطابقها ما يظهر في الصفحة
+    await page.goto(url); await page.fill('[name=name]', 'سارة'); await page.select_option('[name=state]', 'ولي أمر')
+    await page.click('.seg label:has([value=full])'); await page.click('.seg label:has([value="12"])')
+    await page.goto(url + 'faq.html'); await page.fill('.faq-search input', 'ضمان الوظيفة')
+    await page.goto(url + '404.html')
+    await page.go_back(); await page.wait_for_timeout(600)
+    check(f'{tag}: البحث يبقى بعد الرجوع', await page.input_value('.faq-search input') == 'ضمان الوظيفة' and await page.is_hidden('#price-1'))
+    await page.go_back(); await page.wait_for_timeout(1500)
+    msg, href = await page.inner_text('.msg'), unquote(await page.get_attribute('.send', 'href'))
+    check(f'{tag}: الرسالة تطابق الخانات بعد الرجوع', await page.input_value('[name=name]') == 'سارة' and all('سارة' in t and 'ولي أمر' in t for t in (msg, href)), msg)
+    check(f'{tag}: السعر يطابق الاختيار بعد الرجوع', await page.is_checked('[name=who][value=full]') and await page.inner_text('.amount') == '437.50')
+    await go('.join-grid'); await page.wait_for_timeout(900); await shot('return')
+
     await page.goto(url + '404.html'); await page.wait_for_timeout(300)
     check(f'{tag}: لا أخطاء في الصفحات', not errors, '; '.join(errors[:4]))
     await ctx.close()

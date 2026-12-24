@@ -13,6 +13,8 @@ function search() {
   count.textContent = !words.length ? `${items.length} سؤالاً وجواباً` : n === 0 ? '' : n === 1 ? 'نتيجة واحدة' : n === 2 ? 'نتيجتان' : `${n} ${n < 11 ? 'نتائج' : 'نتيجة'}`;
 }
 box.addEventListener('input', search);
+// عند الرجوع إلى الصفحة يعيد المتصفح كلمة البحث بعد تشغيل هذا الملف
+addEventListener('pageshow', () => { if (box.value) search(); });
 
 /* رابط مباشر لكل سؤال */
 const openHash = () => { const d = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (d?.tagName === 'DETAILS') { if (box.value) { box.value = ''; search(); } d.open = true; d.scrollIntoView({ block: 'center' }); } };

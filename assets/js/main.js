@@ -45,6 +45,9 @@ $$('.rise').forEach((e) => seen.observe(e));
 const demo = $('.heis');
 if (demo) new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); demo.classList.add('ran'); } }, { threshold: 0.6 }).observe(demo);
 
+// عند الرجوع إلى الصفحة يعيد المتصفح ملء الخانات بعد تشغيل هذا الملف، فنحدّث ما يعتمد عليها
+const onReturn = (f) => addEventListener('pageshow', f);
+
 /* السعر */
 const price = $('.pricing');
 if (price) {
@@ -71,7 +74,7 @@ if (price) {
   };
   // الرقم الظاهر يعدّ تدريجياً، فيُعلن السعر النهائي وحده لقارئ الشاشة
   const say = () => { $('.price-said', price).textContent = `${money(goal)} ${$('.unit', price).textContent}. ${$('.total', price).textContent}`; };
-  price.addEventListener('change', () => { update(); say(); }); update();
+  price.addEventListener('change', () => { update(); say(); }); update(); onReturn(update);
 }
 
 /* التسجيل: يجهّز الرسالة ولا يرسل شيئاً */
@@ -89,7 +92,7 @@ if (form) {
   const view = $('.join .msg');
   const send = $('.send', form);
   const sync = () => { const text = compose(); view.textContent = text; send.href = `${form.action}?text=${encodeURIComponent(text)}`; };
-  form.addEventListener('input', sync); sync();
+  form.addEventListener('input', sync); sync(); onReturn(sync);
   form.addEventListener('submit', (e) => { e.preventDefault(); send.click(); });
 }
 
