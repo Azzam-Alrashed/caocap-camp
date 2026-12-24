@@ -84,9 +84,10 @@ if (form) {
     ].filter((x) => x !== false && x !== '' || x === '').filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n');
   };
   const view = $('.join .msg');
-  const sync = () => { view.textContent = compose(); };
+  const send = $('.send', form);
+  const sync = () => { const text = compose(); view.textContent = text; send.href = `${form.action}?text=${encodeURIComponent(text)}`; };
   form.addEventListener('input', sync); sync();
-  form.addEventListener('submit', (e) => { e.preventDefault(); open(`${form.action}?text=${encodeURIComponent(compose())}`, '_blank', 'noopener'); });
+  form.addEventListener('submit', (e) => { e.preventDefault(); send.click(); });
 }
 
 console.log('%cمعسكر كوكب', 'font:700 28px sans-serif;color:#1f5eff', '\nفتحت أدوات المطوّر؟ أنت في المكان الصحيح.\nالكود كاملاً: https://github.com/Azzam-Alrashed/caocap-camp');

@@ -205,7 +205,7 @@ const home = `
         <label>أنت<select name="state"><option>طالب أو طالبة</option><option>خريج أو باحث عن عمل</option><option>موظف يريد تغيير مجاله</option><option>ولي أمر</option></select></label>
         <label>خبرتك في البرمجة<select name="level"><option>لا خبرة عندي</option><option>تعلمت القليل</option><option>أبني مشاريع صغيرة</option><option>أعمل في المجال</option></select></label>
         <label>طريقة الدفع<select name="pay"><option>لم أقرر بعد</option><option>كاملاً</option><option>على دفعات عبر تابي</option><option>على دفعات عبر تمارا</option></select></label>
-        <button class="btn">${icon('message-circle')}افتح الرسالة في واتساب</button>
+        <a class="btn send" href="${wa}" ${ext}>${icon('message-circle')}افتح الرسالة في واتساب</a>
       </form>
       <div class="phone"><p class="phone-top"><img src="assets/img/mascot.webp" alt="" width="36" height="36">معسكر كوكب</p><p class="msg"></p></div>
     </div>
