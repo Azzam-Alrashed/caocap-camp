@@ -112,8 +112,18 @@ async def visit(browser, url, size, mobile):
     top = await page.evaluate("(() => { const r = document.querySelector('#price').getBoundingClientRect(); return r.height ? r.top : -1; })()")
     check(f'{tag}: رابط قسم أخفاه البحث يصل إليه', 0 < top < size[1] / 2 and await page.input_value('.faq-search input') == '', str(top))
     current = await page.inner_text('.faq-nav [aria-current]'); check(f'{tag}: القائمة تميّز القسم المختار', current == 'السعر والدفع', current)
+    # المؤشر فوق العنصر المختار، أو اللمس عليه، لا يجوز أن يغيّر خلفيته فيختفي النص الأبيض
+    async def keeps(sel):
+        bg = lambda: page.eval_on_selector(sel, "e => getComputedStyle(e).backgroundColor")
+        await page.mouse.move(0, 0); await page.wait_for_timeout(400); rest = await bg()
+        await page.hover(sel); await page.wait_for_timeout(400); return await bg() == rest
+    check(f'{tag}: اسم القسم المختار يبقى واضحاً تحت المؤشر', await keeps('.faq-nav [aria-current]')); await shot('hover')
     # الرجوع بزر المتصفح يعيد ملء الخانات، فيجب أن يطابقها ما يظهر في الصفحة
-    await page.goto(url); await page.fill('[name=name]', 'سارة'); await page.select_option('[name=state]', 'ولي أمر')
+    await page.goto(url)
+    for sel in ('.samples [aria-pressed=true]', '.tabs [aria-selected=true]'):
+        if 'samples' in sel: await page.locator('.stage').scroll_into_view_if_needed(); await page.wait_for_selector(sel)
+        check(f'{tag}: الزر المختار في المحرر يبقى مميزاً: {sel[1:5]}', await keeps(sel))
+    await page.fill('[name=name]', 'سارة'); await page.select_option('[name=state]', 'ولي أمر')
     await page.click('.seg label:has([value=full])'); await page.click('.seg label:has([value="12"])')
     await page.goto(url + 'faq.html'); await page.fill('.faq-search input', 'ضمان الوظيفة')
     await page.goto(url + '404.html')
