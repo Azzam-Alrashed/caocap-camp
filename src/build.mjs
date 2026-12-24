@@ -21,6 +21,12 @@ const ext = 'target="_blank" rel="noopener"';
 const total = levels.reduce((a, l) => a + l.weeks.length, 0);
 if (total !== 38) throw new Error(`مجموع الأسابيع ${total}`);
 
+// الملفات التي يستوردها كل سكربت، حتى يحمّلها المتصفح مبكراً معاً بدل أن يكتشفها واحداً بعد آخر
+const imports = (f, found = new Set()) => {
+  for (const [, n] of readFileSync(new URL(`assets/js/${f}`, root), 'utf8').matchAll(/^import .*? from '\.\/([\w.-]+)';/gm)) if (!found.has(n)) { found.add(n); imports(n, found); }
+  return found;
+};
+
 const gem = '<svg class="gem" viewBox="0 0 100 80" aria-hidden="true"><path d="M50 8 74 38 50 70 26 38Z" fill="#1f5eff"/><path d="M50 8 58 40 50 70 26 38Z" fill="#5fb4ff"/><path d="M50 8 58 40 26 38Z" fill="#9ad4ff"/><path d="M24 34C6 40 0 50 8 54 24 62 78 52 93 38 100 30 90 27 76 32" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg>';
 
 const page = ({ file, title, description, body, cls = '', script, ld }) => `<!doctype html>
@@ -45,6 +51,7 @@ const page = ({ file, title, description, body, cls = '', script, ld }) => `<!do
 <link rel="apple-touch-icon" href="assets/img/icon-180.png">
 <link rel="preload" href="assets/fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/style.css">
+${[...new Set(['main.js', script].filter(Boolean).flatMap((f) => [f, ...imports(f)]))].map((f) => `<link rel="modulepreload" href="assets/js/${f}">`).join('\n')}
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body class="${cls}">

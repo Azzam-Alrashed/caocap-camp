@@ -24,3 +24,13 @@ test('كل ملف وكل قسم له رابط موجود فعلاً، ولا م�
     }
   }
 });
+
+test('كل سكربت تحتاجه الصفحة يُحمّل مبكراً، ولا يُحمّل ما لا تحتاجه', () => {
+  for (const f of pages) {
+    const s = read(f), need = new Set([...s.matchAll(/<script type="module" src="[^"]*\/([\w.-]+)"/g)].map((m) => m[1]));
+    for (const js of need) for (const [, n] of read(`assets/js/${js}`).matchAll(/from\s*['"]\.\/([\w.-]+)['"]/g)) need.add(n);
+    const early = [...s.matchAll(/<link rel="modulepreload" href="[^"]*\/([\w.-]+)"/g)].map((m) => m[1]);
+    assert.ok(need.size > 1, f);
+    assert.deepEqual(early.sort(), [...need].sort(), f);
+  }
+});
