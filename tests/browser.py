@@ -77,6 +77,14 @@ async def visit(browser, url, size, mobile):
     await page.fill('.editor textarea', 'تقدم ٩٠\nقفز ٣'); await page.click('.run')
     check(f'{tag}: الخطأ يذكر رقم السطر', 'السطر 2' in await page.inner_text('.status'))
 
+    # الشجرة الطويلة: على الشاشة العريضة تملأ اللوحة إلى آخرها، ولا تغيّر ارتفاع المحرر، ويصل التمرير إلى نهايتها
+    await page.click('[data-sample=tree]'); await page.click('[data-tab=draw]'); tall = await page.evaluate("document.querySelector('.side').offsetHeight")
+    for tab in ('tokens', 'tree'):
+        await page.click(f'[data-tab={tab}]')
+        gap, side, end = await page.evaluate("t => { const v = document.querySelector(`[data-view=${t}]`), b = (q) => document.querySelector(q).getBoundingClientRect(); v.scrollTop = 1e6; const r = v.getBoundingClientRect(); return [b('.stage').bottom - r.bottom, b('.side').height, v.querySelector('.chip:last-child, .ast > li').getBoundingClientRect().bottom - r.bottom]; }", tab)
+        check(f'{tag}: {tab} تظهر كاملة في لوحتها', abs(side - tall) < 1 and end <= 0 and gap < 2, f'{gap} {side} {tall} {end}')
+    await go('.lab'); await shot('tree'); await page.click('[data-tab=draw]')
+
     for n in ('journey', 'week', 'work', 'trainer', 'price', 'faq', 'join'):
         await page.evaluate("s=>document.querySelector(s).scrollIntoView({behavior:'instant'})", '#' + n); await page.wait_for_timeout(900); await shot(n)
     await go('.pricing')
