@@ -24,6 +24,8 @@ const KEYWORDS = new Map(
   })
 );
 
+const TAKES_NUMBER = new Set(['forward', 'back', 'right', 'left', 'width', 'repeat', 'print']);
+
 export const COLORS = {
   ابيض: '#ffffff', ازرق: '#5b8cff', سماوي: '#7fd4ff', ذهبي: '#ffd479',
   وردي: '#ff9ec4', اخضر: '#7be3a8', بنفسجي: '#b9a2ff', برتقالي: '#ffb27a',
@@ -85,7 +87,13 @@ export function parse(tokens) {
   const is = (v) => t[p]?.type === 'op' && t[p].value === v;
   const lineNow = () => t[p]?.line ?? last;
   const show = () => (t[p] ? `«${t[p].raw ?? t[p].value}»` : 'نهاية البرنامج');
-  const expect = (v, why) => { if (!is(v)) throw new LangError(`${why}، ووجدت ${show()}`, lineNow()); return t[p++]; };
+  // ما ينقص في آخر السطر يُنسب إلى سطره، لا إلى السطر الذي بعده
+  const lineEnded = () => !t[p] || t[p].line > t[p - 1].line;
+  const expect = (v, why) => {
+    if (is(v)) return t[p++];
+    if (t[p] && lineEnded()) throw new LangError(why, t[p - 1].line);
+    throw new LangError(`${why}، ووجدت ${show()}`, lineNow());
+  };
 
   const block = () => {
     const open = lineNow();
@@ -158,6 +166,8 @@ export function parse(tokens) {
       p++;
       if (is('=')) { p++; return { type: 'assign', name: k.value, raw: k.raw, value: expr(), line }; }
       if (is('(')) return { type: 'call', name: k.value, raw: k.raw, args: args(), line };
+      const glued = k.raw.match(/^(\D+?)[0-9٠-٩]+$/)?.[1];
+      if (glued && TAKES_NUMBER.has(KEYWORDS.get(normalize(glued)))) throw new LangError(`ضع مسافة بين «${glued}» والرقم`, line);
       throw new LangError(`لا أعرف الأمر «${k.raw}»`, line);
     }
     throw new LangError(`لم أفهم ${show()}`, line);
@@ -174,7 +184,7 @@ export function parse(tokens) {
   const unary = () => {
     if (is('-')) { p++; return { type: 'negate', arg: unary() }; }
     const k = t[p], line = lineNow();
-    if (!k) throw new LangError('أتوقع قيمة، لكن البرنامج انتهى', line);
+    if (!k || (lineEnded() && !['number', 'string', 'name'].includes(k.type) && !is('('))) throw new LangError(`أتوقع رقماً أو اسماً بعد «${t[p - 1].raw ?? t[p - 1].value}»`, t[p - 1].line);
     p++;
     if (k.type === 'number' || k.type === 'string') return { type: k.type, value: k.value };
     if (k.type === 'name') return { type: 'name', name: k.value, raw: k.raw, line };
