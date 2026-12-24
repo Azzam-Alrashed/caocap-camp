@@ -249,7 +249,7 @@ form{display:grid}.join form{grid-template-columns:1fr 1fr;gap:18px}
   .voices,.steps,.doors{grid-template-columns:1fr}
   .faq-body{grid-template-columns:minmax(0,1fr)}
   .faq-nav{display:flex;overflow-x:auto;top:62px;z-index:5;background:var(--paper);margin-inline:-20px;padding:10px 20px;scrollbar-width:none;border-bottom:1px solid var(--line)}.faq-nav a{white-space:nowrap}
-  .faq-group{scroll-margin-top:150px}
+  .faq-group{scroll-margin-top:62px}
   .levels{position:relative;padding-inline-start:26px}
   .levels::before,.levels::after{content:"";position:absolute;inset-inline-start:4px;top:0;width:3px;height:100%;border-radius:3px;background:#223a7c}
   .levels::after{background:linear-gradient(#2f6bff,#9ad4ff);height:calc(var(--trip,0)*100%)}
@@ -258,7 +258,7 @@ form{display:grid}.join form{grid-template-columns:1fr 1fr;gap:18px}
   body{font-size:1.03rem}
   .burger{display:grid}.top{gap:8px;padding-block:8px}.top>.btn{margin-inline-start:auto}
   .nav{position:fixed;inset:60px 0 auto;display:grid;gap:2px;margin:0;padding:14px 20px 22px;background:#050b1e;max-height:calc(100dvh - 60px);overflow-y:auto;visibility:hidden;opacity:0;translate:0 -10px;transition:.25s}
-  .nav.open{visibility:visible;opacity:1;translate:0 0}.nav a{padding:13px 14px;font-size:1.12rem}
+  .nav.open{transition:.25s,visibility 0s;visibility:visible;opacity:1;translate:0 0}.nav a{padding:13px 14px;font-size:1.12rem}
   .level dl,.join form,.scope div:first-child ul,.who{grid-template-columns:minmax(0,1fr)}
   .who img{width:220px}
   .session ol{flex-direction:column}.session li{flex:none;display:flex;align-items:baseline;gap:14px}.session li b{min-width:1.6em}

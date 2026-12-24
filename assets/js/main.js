@@ -10,9 +10,15 @@ document.documentElement.classList.add('js');
 /* القائمة */
 const nav = $('.nav'), burger = $('.burger');
 const toggle = (open) => { nav.classList.toggle('open', open); burger.setAttribute('aria-expanded', open); };
-burger?.addEventListener('click', () => toggle(!nav.classList.contains('open')));
+const isOpen = () => nav.classList.contains('open');
+burger?.addEventListener('click', (e) => {
+  toggle(!isOpen());
+  // الروابط قبل الزر في ترتيب الصفحة، فننقل إليها من فتح القائمة بلوحة المفاتيح
+  if (isOpen() && e.detail === 0) $('a', nav).focus();
+});
+document.addEventListener('click', (e) => { if (isOpen() && !e.target.closest('.nav, .burger')) toggle(false); });
 $$('.nav a').forEach((a) => a.addEventListener('click', () => toggle(false)));
-addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) { if (nav.contains(document.activeElement)) burger.focus(); toggle(false); } });
 
 /* الغلاف */
 const hero = $('.hero');

@@ -23,5 +23,7 @@ items.forEach(({ d }) => d.addEventListener('toggle', () => { if (d.open && d.id
 
 /* القسم الحالي في القائمة الجانبية */
 const links = new Map([...document.querySelectorAll('.faq-nav a')].map((a) => [a.hash.slice(1), a]));
+// إذا أخفى البحث القسم المطلوب، نمسح البحث أولاً حتى يصل إليه الرابط
+links.forEach((a, id) => a.addEventListener('click', () => { if (document.getElementById(id).hidden) { box.value = ''; search(); } }));
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { links.forEach((a) => a.removeAttribute('aria-current')); const a = links.get(e.target.id); a?.setAttribute('aria-current', 'true'); if (a) { const nav = a.parentElement; nav.scrollTo({ left: a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' }); } } }), { rootMargin: '-20% 0px -65% 0px' });
 groups.forEach((g) => io.observe(g));
