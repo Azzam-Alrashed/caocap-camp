@@ -71,7 +71,7 @@ ${body}
   <div class="wrap">
     <div class="foot-top"><a class="brand" href="index.html">${gem}<span>معسكر كوكب</span></a>
       <ul class="social">${site.social.map(([n, h, u, i]) => `<li><a href="${u}" ${ext}><img src="assets/img/${i}.svg" alt="" width="22" height="22"><span>${n}<bdi>${h}</bdi></span></a></li>`).join('')}</ul></div>
-    <div class="foot-end"><p>معسكر كوكب للتدريب على البرمجة وعلوم الحاسب، بإشراف المهندس عزّام الراشد.</p><p><a href="${site.guide}">دليل الطالب <bdi>PDF</bdi></a> · <a href="https://github.com/Azzam-Alrashed/caocap-camp" ${ext}>كود هذا الموقع</a> · <a href="mailto:${site.email}"><bdi>${site.email}</bdi></a></p></div>
+    <div class="foot-end"><p>معسكر كوكب (<bdi lang="en">CAOCAP Camp</bdi>) للتدريب عن بُعد على البرمجة وعلوم الحاسب، بإشراف المهندس عزّام الراشد.</p><p><a href="${site.guide}">دليل الطالب <bdi>PDF</bdi></a> · <a href="https://github.com/Azzam-Alrashed/caocap-camp" ${ext}>كود هذا الموقع</a> · <a href="mailto:${site.email}"><bdi>${site.email}</bdi></a></p></div>
   </div>
 </footer>
 <script type="module" src="assets/js/main.js"></script>${script ? `\n<script type="module" src="assets/js/${script}"></script>` : ''}
@@ -241,7 +241,7 @@ const faqPage = `
 const lost = `<section class="lost"><div class="wrap"><img src="/caocap-camp/assets/img/astronaut.webp" alt="" width="176" height="322"><h1>هذه الصفحة خارج المدار</h1><p>الرابط غير صحيح، أو نُقلت الصفحة.</p><p class="cta"><a class="btn" href="/caocap-camp/">عد إلى الرئيسية</a></p></div></section>`;
 
 const course = {
-  '@context': 'https://schema.org', '@type': 'Course', name: site.name, description: site.description, inLanguage: 'ar', url: site.url,
+  '@context': 'https://schema.org', '@type': 'Course', name: site.name, alternateName: 'CAOCAP Camp', description: site.description, inLanguage: 'ar', url: site.url,
   provider: { '@type': 'Person', name: 'عزّام الراشد', url: site.social[2][2] },
   offers: { '@type': 'Offer', price: 5250, priceCurrency: 'SAR', category: 'Paid' },
   hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'Online', courseWorkload: 'PT12H' },
@@ -251,7 +251,7 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
 const out = (f, s) => writeFileSync(new URL(f, root), s.replace(/\n{3,}/g, '\n\n'));
 // الزائر يفتح الرئيسية من /caocap-camp/، فرابط index.html منها يعيد تحميل الصفحة ويمسح كوده وخانات التسجيل. نجعلها روابط داخل الصفحة
 out('index.html', page({ file: 'index.html', title: site.title, description: site.description, body: home, cls: 'home', ld: course }).replace(/href="index\.html(?:#([^"]*))?"/g, 'href="#$1"'));
-out('faq.html', page({ file: 'faq.html', title: 'أسئلة وأجوبة عن معسكر كوكب', description: `إجابات ${count} سؤالاً عن معسكر كوكب: الحصص، والمنهج، والجهاز، والسعر، والشهادات، والوظيفة.`, body: faqPage, cls: 'faq-page', script: 'faq.js', ld: faqLd }));
+out('faq.html', page({ file: 'faq.html', title: 'أسئلة وأجوبة عن معسكر كوكب للبرمجة | الرسوم والمنهج والتسجيل', description: `إجابات ${count} سؤالاً عن معسكر كوكب: الحصص، والمنهج، والجهاز، والسعر، والشهادات، والوظيفة.`, body: faqPage, cls: 'faq-page', script: 'faq.js', ld: faqLd }));
 out('404.html', page({ file: '404.html', title: 'الصفحة غير موجودة', description: site.description, body: lost, cls: 'dark' }).replace(/(href|src)="(?!https?:|\/|#|mailto)([^"]+)"/g, '$1="/caocap-camp/$2"').replace('<link rel="canonical"', '<meta name="robots" content="noindex">\n<link rel="canonical"'));
 out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site.url}</loc></url><url><loc>${site.url}faq.html</loc></url></urlset>\n`);
 console.log(`تم: ${levels.length} مستويات، ${total} أسبوعاً، ${count} سؤالاً.`);
