@@ -92,6 +92,22 @@ async def visit(browser, url, size, mobile):
         check(f'{tag}: {tab} تظهر كاملة في لوحتها', abs(side - tall) < 1 and end <= 0 and gap < 2, f'{gap} {side} {tall} {end}')
     await go('.lab'); await shot('tree'); await page.click('[data-tab=draw]')
 
+    if not mobile:
+        # المسار يكتمل والخريطة ظاهرة تحت الشريط، والمستوى الذي في وسط الشاشة هو المميز
+        for high in (768, size[1], 1080):
+            await page.set_viewport_size({'width': size[0], 'height': high})
+            lit = []
+            for i in range(1, 9):
+                await go(f'#level-{i}'); await page.wait_for_timeout(120)
+                lit.append(await page.evaluate("[...document.querySelectorAll('.level.on')].map(e => e.id).join()"))
+            check(f'{tag}: المستوى الظاهر هو المميز بارتفاع {high}', lit == [f'level-{i}' for i in range(1, 9)], str(lit))
+            await page.evaluate("() => { const m = document.querySelector('.map'), b = document.querySelector('.levels').getBoundingClientRect().bottom; scrollBy({ top: b - 84 - m.offsetHeight, behavior: 'instant' }); }")
+            await page.wait_for_timeout(1500)
+            top, under, week = await page.evaluate("[document.querySelector('.rider').getBoundingClientRect().top, document.querySelector('.top').offsetHeight, document.querySelector('.week-now').textContent]")
+            reached = await page.locator('.planet.reached').count()
+            check(f'{tag}: رائد الفضاء يصل إلى آخر كوكب وهو ظاهر بارتفاع {high}', reached == 8 and top >= under and 'الأسبوع 38' in week, f'{reached} {top} {under} {week}')
+            if high == 768: await shot('journey-end')
+        await page.set_viewport_size({'width': size[0], 'height': size[1]})
     for n in ('journey', 'week', 'work', 'trainer', 'price', 'faq', 'join'):
         await page.evaluate("s=>document.querySelector(s).scrollIntoView({behavior:'instant'})", '#' + n); await page.wait_for_timeout(900); await shot(n)
     await go('.pricing')

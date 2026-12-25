@@ -4,7 +4,8 @@ const el = (n, a = {}, parent) => { const e = document.createElementNS(NS, n); f
 
 export function startJourney(section, { still = false } = {}) {
   const svg = section.querySelector('.orbit'), items = [...section.querySelectorAll('.level')];
-  const label = section.querySelector('.week-now');
+  const label = section.querySelector('.week-now'), map = section.querySelector('.map');
+  const last = items[items.length - 1];
   const weeks = items.map((i) => +i.dataset.weeks), total = weeks.reduce((a, b) => a + b, 0);
   const W = 460, H = 640;
   const at = (t) => [W / 2 + Math.cos(t * Math.PI * 3.25 - 0.3) * (185 - t * 30), H - 40 - t * (H - 92)];
@@ -33,12 +34,16 @@ export function startJourney(section, { still = false } = {}) {
   let now = -1, goal = 0, raf = 0;
   const measure = () => {
     const mid = innerHeight * 0.52;
+    // الخريطة مثبتة، وتصعد مع آخر مستوى قبل أن يبلغ منتصف الشاشة. فننزل خط القراءة قرب النهاية ليكتمل المسار وهي ظاهرة
+    const end = last.getBoundingClientRect(), pinned = map.offsetHeight + (parseFloat(getComputedStyle(map).top) || 0);
+    const near = Math.min(1, Math.max(0, 1 - (end.bottom - pinned) / end.height));
+    const line = mid + Math.max(0, pinned - mid) * near * near;
     let t = 0;
     items.forEach((it, i) => {
       const b = it.getBoundingClientRect(), start = i ? nodes[i - 1].t : 0;
-      const p = Math.min(1, Math.max(0, (mid - b.top) / b.height));
+      const p = Math.min(1, Math.max(0, (line - b.top) / b.height));
       if (p > 0) t = start + (nodes[i].t - start) * p;
-      it.classList.toggle('on', p > 0 && p < 1);
+      it.classList.toggle('on', p > 0 && (p < 1 || (it === last && b.bottom > mid)));
     });
     goal = t;
     if (!raf) raf = requestAnimationFrame(tick);
