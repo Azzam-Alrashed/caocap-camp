@@ -127,7 +127,7 @@ section{position:relative}
 .level.on{border-color:#4f82f5;background:#0e1c49}
 .level header{display:flex;gap:16px;align-items:flex-start}
 .badge{display:grid;place-items:center;width:54px;height:54px;flex:none;border-radius:14px;background:rgb(127 176 255/.13);color:var(--sky);font-size:1.4rem}
-.lead-in{color:var(--sky);font-weight:500;font-size:.98rem;line-height:1.5}
+.lead-in i{font-style:normal}.lead-in{color:var(--sky);font-weight:500;font-size:.98rem;line-height:1.5}
 .level h3{font-size:clamp(1.3rem,2.4vw,1.65rem);margin-top:2px}
 .tools{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 10px;color:var(--ice);font-weight:500;font-size:.98rem}
 .outcome{font-size:1.12rem;color:#fff}
@@ -271,6 +271,8 @@ form{display:grid}.join form{grid-template-columns:1fr 1fr;gap:18px}
   .social{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(8.4rem,50% - 5px)),1fr));width:100%}
   .seg span{font-size:.98rem}
 }
+/* الجوال الضيق لا يتسع لسطر المستوى كاملاً: رقمه في سطر ومدته في سطر، بلا نقطة معلّقة */
+@media (max-width:24em){.lead-in span{display:block}.lead-in i{display:none}}
 @media (max-width:350px){.top{padding-inline:14px}.top .brand{gap:7px}.top .gem{width:30px}.top .btn{padding-inline:.95em}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}.js .rise{opacity:1;translate:none}.js .session li{scale:1}.js .result strong{opacity:1;translate:none}}
 @media print{.hero canvas,.top{display:none}.js .rise{opacity:1;translate:none}}

@@ -221,6 +221,16 @@ async def visit(browser, url, size, mobile):
         n = await page.evaluate(YEARS)
         if n != [2, 0] or not await fits(): broken.append((w, n))
     check(f'{tag}: السنوات في قسم المدرب لا تنقسم', not broken, str(broken))
+
+    # مدة كل مستوى، مثل «3 أسابيع · 36 ساعة»، تبقى في سطر واحد، ولا تبقى نقطة معلّقة في آخر السطر
+    broken = []
+    for w in (320, 344, 360, 375, 384, 385, 390, 412, 430, 768, 1024):
+        await page.set_viewport_size({'width': w, 'height': size[1]})
+        n = await page.evaluate('''[...document.querySelectorAll('.lead-in')].map((p) => {
+          const tops = [...p.children].map((e) => { const r = document.createRange(); r.selectNodeContents(e.firstChild); return [...new Set([...r.getClientRects()].map((b) => Math.round(b.top)))]; });
+          const [level, dot, time] = tops; return level.length === 1 && time.length === 1 && (dot.length ? dot[0] === level[0] && dot[0] === time[0] : level[0] < time[0]); })''')
+        if n != [True] * 8 or not await fits(): broken.append((w, n))
+    check(f'{tag}: مدة المستوى لا تنقسم', not broken, str(broken))
     await page.set_viewport_size({'width': size[0], 'height': size[1]})
 
     # من يكبّر خط المتصفح يجب أن يصل إلى أزرار الغلاف والقائمة: لا يغطيها رائد الفضاء ولا تخرج من الشاشة

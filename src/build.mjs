@@ -80,7 +80,7 @@ ${body}
 `;
 
 const level = (l, i) => `<article class="level" id="level-${i + 1}" data-weeks="${l.weeks.length}">
-  <header><span class="badge">${icon(l.icon)}</span><div><p class="lead-in">المستوى ${i + 1} · ${weeksText(l.weeks.length)} · ${l.weeks.length * 12} ساعة</p><h3>${l.title}</h3></div></header>
+  <header><span class="badge">${icon(l.icon)}</span><div><p class="lead-in"><span>المستوى ${i + 1}</span><i> · </i><span>${weeksText(l.weeks.length)} · ${l.weeks.length * 12} ساعة</span></p><h3>${l.title}</h3></div></header>
   <ul class="tools">${l.tools.map((t) => `<li>${bidi(t)}</li>`).join('')}</ul>
   <p class="outcome">${bidi(l.out)}</p>
   <dl><div><dt>المشروع</dt><dd>${bidi(l.project)}</dd></div><div><dt>تمرين من هذا المستوى</dt><dd>${bidi(l.try)}</dd></div></dl>
