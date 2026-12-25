@@ -13,6 +13,12 @@ function search() {
   count.textContent = !words.length ? `${items.length} سؤالاً وجواباً` : n === 0 ? '' : n === 1 ? 'نتيجة واحدة' : n === 2 ? 'نتيجتان' : `${n} ${n < 11 ? 'نتائج' : 'نتيجة'}`;
 }
 box.addEventListener('input', search);
+// زر البحث في لوحة مفاتيح الجوال: يخفي اللوحة وينقل إلى النتائج، وكانت تبقى تحتها
+box.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  box.blur();
+  if (parse(box.value).length) document.querySelector('.faq-list').scrollIntoView();
+});
 // عند الرجوع إلى الصفحة يعيد المتصفح كلمة البحث بعد تشغيل هذا الملف
 addEventListener('pageshow', () => { if (box.value) search(); });
 

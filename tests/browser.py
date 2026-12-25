@@ -152,6 +152,10 @@ async def visit(browser, url, size, mobile):
     check(f'{tag}: البحث يجد نتائج', await page.locator('.faq-group details:not([hidden])').count() > 0)
     await page.fill('.faq-search input', 'ضمان الوظيفة'); await page.wait_for_timeout(300); await shot('search')
     check(f'{tag}: البحث يجد سؤال ضمان الوظيفة', await page.is_visible('#job-1') and await page.is_hidden('#price-1'))
+    # زر البحث في لوحة المفاتيح يخفيها وينقل إلى النتائج، فتظهر تحت الشريط
+    await page.press('.faq-search input', 'Enter'); await page.wait_for_timeout(1200); await shot('enter')
+    seen = await page.evaluate("(() => { const top = document.querySelector('#job h2').getBoundingClientRect().top, nav = document.querySelector('.faq-nav'), r = nav.getBoundingClientRect(), bar = Math.max(document.querySelector('.top').offsetHeight, innerWidth <= 940 ? r.bottom : 0); return [top, bar, innerHeight, document.activeElement.tagName]; })()")
+    check(f'{tag}: زر البحث ينقل إلى النتائج', seen[1] <= seen[0] < seen[2] / 2 and seen[3] != 'INPUT' and await page.input_value('.faq-search input') == 'ضمان الوظيفة', str(seen))
     # رابط قسم أخفاه البحث يجب أن يوصل إلى القسم، ورابط قسم ظاهر يُبقي البحث
     await page.click('.faq-nav a[href="#job"]'); await page.wait_for_timeout(900)
     check(f'{tag}: رابط قسم ظاهر يُبقي البحث', await page.input_value('.faq-search input') == 'ضمان الوظيفة')
