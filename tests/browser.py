@@ -103,6 +103,14 @@ async def visit(browser, url, size, mobile):
     await page.fill('[name=name]', 'سارة')
     href = await page.get_attribute('.send', 'href')
     check(f'{tag}: رابط واتساب جاهز', href.startswith('https://wa.me/966559279486?text=') and 'سارة' in await page.inner_text('.msg'))
+    # ولي الأمر: الرسالة تصف خبرة ابنه أو ابنته، ثم تعود كما كانت لغيره
+    before = await page.inner_text('.msg'); await page.select_option('[name=level]', index=1); await page.select_option('[name=state]', label='ولي أمر')
+    said, href = await page.inner_text('.msg'), unquote(await page.get_attribute('.send', 'href'))
+    check(f'{tag}: رسالة ولي الأمر تصف خبرة ابنه', 'خبرة ابني أو ابنتي: معرفة قليلة' in said and 'خبرتي' not in said and 'ما يثبت الدراسة' in said and said.split('\n')[-1] in href, said)
+    y = await page.evaluate('scrollY'); await go('[name=level]'); await page.wait_for_timeout(300); await shot('parent')
+    await page.evaluate("y=>scrollTo({top:y,behavior:'instant'})", y)  # حتى لا تقع اللمسات التالية على زر واتساب
+    await page.select_option('[name=state]', index=0); await page.select_option('[name=level]', index=0)
+    check(f'{tag}: رسالة الطالب تعود كما كانت', await page.inner_text('.msg') == before, await page.inner_text('.msg'))
     if mobile:
         await page.click('.burger'); await page.wait_for_timeout(350); await shot('menu')
         check(f'{tag}: القائمة تفتح', await page.is_visible('.nav a'))

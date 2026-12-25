@@ -92,6 +92,8 @@ const days = [
   ['الثلاثاء', 'live', 'حصة خصوصية', 'مراجعة كودك أنت'], ['الأربعاء', 'live', 'حصة جماعية', 'بناء مباشر معاً'],
   ['الخميس', 'live', 'حصة خصوصية', 'أسئلتك ومشروعك'], ['الجمعة', 'rest', 'راحة', ''], ['السبت', 'self', 'تطبيق', 'عمل على المشروع'],
 ];
+// خبرة المتدرب كما يصفها بنفسه، وكما يصفها ولي أمره
+const experience = [['لا خبرة عندي', 'لا خبرة سابقة'], ['تعلمت القليل', 'معرفة قليلة'], ['أبني مشاريع صغيرة', 'مشاريع صغيرة'], ['أعمل في المجال', 'عمل في المجال']];
 const session = [[10, 'مراجعة'], [30, 'شرح الفكرة'], [35, 'تطبيق مباشر'], [15, 'أسئلة ومهمة']];
 
 const qa = (items, id, open) => items.map(([q, a], i) => `<details id="${id}-${i + 1}"${open === i ? ' open' : ''}><summary>${line(q)}${icon('chevron-down')}</summary><div class="a"><p>${rich(a)}</p></div></details>`).join('\n');
@@ -213,7 +215,7 @@ const home = `
       <form action="${wa}">
         <label>الاسم<input name="name" autocomplete="name" placeholder="اسمك الأول يكفي"></label>
         <label>أنت<select name="state"><option>طالب أو طالبة</option><option>خريج أو باحث عن عمل</option><option>موظف يريد تغيير مجاله</option><option>ولي أمر</option></select></label>
-        <label>خبرتك في البرمجة<select name="level"><option>لا خبرة عندي</option><option>تعلمت القليل</option><option>أبني مشاريع صغيرة</option><option>أعمل في المجال</option></select></label>
+        <label><span data-parent="خبرة ابنك أو ابنتك">خبرتك في البرمجة</span><select name="level">${experience.map(([mine, child]) => `<option value="${mine}" data-parent="${child}">${mine}</option>`).join('')}</select></label>
         <label>طريقة الدفع<select name="pay"><option>لم أقرر بعد</option><option>كاملاً</option><option>على دفعات عبر تابي</option><option>على دفعات عبر تمارا</option></select></label>
         <a class="btn send" href="${wa}" ${ext}>${icon('message-circle')}افتح الرسالة في واتساب</a>
       </form>

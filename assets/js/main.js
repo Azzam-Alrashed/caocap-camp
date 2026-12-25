@@ -86,18 +86,24 @@ if (price) {
 /* التسجيل: يجهّز الرسالة ولا يرسل شيئاً */
 const form = $('.join form');
 if (form) {
+  // ولي الأمر يصف خبرة ابنه أو ابنته لا خبرته، فتتغير الخانة وخياراتها، وتبقى القيم نفسها ليعيدها المتصفح عند الرجوع
+  const swaps = $$('[data-parent]', form).map((e) => [e, e.textContent, e.dataset.parent]);
+  const isParent = () => form.elements.state.value.startsWith('ولي');
   const compose = () => {
     const f = new FormData(form), name = (f.get('name') || '').trim();
     return [
       'السلام عليكم، أرغب في التسجيل في معسكر كوكب.', '',
-      name && `الاسم: ${name}`, `الحالة: ${f.get('state')}`, `خبرتي: ${f.get('level')}`, `طريقة الدفع: ${f.get('pay')}`,
+      name && `الاسم: ${name}`, `الحالة: ${f.get('state')}`, `${isParent() ? 'خبرة ابني أو ابنتي' : 'خبرتي'}: ${form.elements.level.selectedOptions[0].textContent}`, `طريقة الدفع: ${f.get('pay')}`,
       f.get('state').startsWith('طالب') && 'سأرسل بريدي الجامعي أو ما يثبت دراستي.',
-      f.get('state').startsWith('ولي') && 'أسجّل ابني أو ابنتي، وسأتولى الدفع.',
+      isParent() && 'أسجّل ابني أو ابنتي، وسأتولى الدفع، وأرسل ما يثبت الدراسة لخصم الطلاب.',
     ].filter((x) => x !== false && x !== '' || x === '').filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n');
   };
   const view = $('.join .msg');
   const send = $('.send', form);
-  const sync = () => { const text = compose(); view.textContent = text; send.href = `${form.action}?text=${encodeURIComponent(text)}`; };
+  const sync = () => {
+    for (const [e, mine, child] of swaps) { const t = isParent() ? child : mine; if (e.textContent !== t) e.textContent = t; }
+    const text = compose(); view.textContent = text; send.href = `${form.action}?text=${encodeURIComponent(text)}`;
+  };
   form.addEventListener('input', sync); sync(); onReturn(sync);
   form.addEventListener('submit', (e) => { e.preventDefault(); send.click(); });
 }
