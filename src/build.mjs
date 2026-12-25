@@ -253,5 +253,7 @@ const out = (f, s) => writeFileSync(new URL(f, root), s.replace(/\n{3,}/g, '\n\n
 out('index.html', page({ file: 'index.html', title: site.title, description: site.description, body: home, cls: 'home', ld: course }).replace(/href="index\.html(?:#([^"]*))?"/g, 'href="#$1"'));
 out('faq.html', page({ file: 'faq.html', title: 'أسئلة وأجوبة عن معسكر كوكب للبرمجة | الرسوم والمنهج والتسجيل', description: `إجابات ${count} سؤالاً عن معسكر كوكب: الحصص، والمنهج، والجهاز، والسعر، والشهادات، والوظيفة.`, body: faqPage, cls: 'faq-page', script: 'faq.js', ld: faqLd }));
 out('404.html', page({ file: '404.html', title: 'الصفحة غير موجودة', description: site.description, body: lost, cls: 'dark' }).replace(/(href|src)="(?!https?:|\/|#|mailto)([^"]+)"/g, '$1="/caocap-camp/$2"').replace('<link rel="canonical"', '<meta name="robots" content="noindex">\n<link rel="canonical"'));
-out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site.url}</loc></url><url><loc>${site.url}faq.html</loc></url></urlset>\n`);
+const sitemapUrls = [site.url, site.url + 'faq.html'];
+out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sitemapUrls.map(url => `<url><loc>${url}</loc></url>`).join('')}</urlset>\n`);
+out('sitemap.txt', sitemapUrls.join('\n') + '\n');
 console.log(`تم: ${levels.length} مستويات، ${total} أسبوعاً، ${count} سؤالاً.`);
