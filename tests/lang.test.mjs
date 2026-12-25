@@ -30,6 +30,12 @@ test('أولوية العمليات والأقواس', () => {
   assert.deepEqual(evaluate('اطبع 7 % 4 == 3').output, ['صحيح']);
 });
 
+test('الأرقام و«صحيح» و«خطأ» تُطبع كما يقرؤها الزائر، ولو وُصلت بنص', () => {
+  assert.deepEqual(evaluate(SAMPLES.galaxy.code).output, ['آخر طول: 242']);
+  assert.deepEqual(evaluate('اطبع "المجموع " + (0.1 + 0.2)').output, ['المجموع 0.3']);
+  assert.deepEqual(evaluate('اطبع "النتيجة " + (5 > 3)').output, ['النتيجة صحيح']);
+});
+
 test('الشرط والدوال والتكرار الذاتي', () => {
   assert.deepEqual(evaluate('س = 5\nإذا س > 9 { اطبع "كبير" } وإلا { اطبع "صغير" }').output, ['صغير']);
   assert.deepEqual(evaluate('عرّف عد(ن) { إذا ن > 0 { اطبع ن\nعد(ن - 1) } }\nعد(3)').output, ['3', '2', '1']);

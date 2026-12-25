@@ -169,6 +169,15 @@ async def visit(browser, url, size, mobile):
         await page.mouse.move(0, 0); await page.wait_for_timeout(400); rest = await bg()
         await page.hover(sel); await page.wait_for_timeout(400); return await bg() == rest
     check(f'{tag}: اسم القسم المختار يبقى واضحاً تحت المؤشر', await keeps('.faq-nav [aria-current]')); await shot('hover')
+    # الجوال بالعرض والنوافذ القصيرة: كل رابط قسم يميّز القسم الذي وصل إليه، لا الذي قبله
+    await page.emulate_media(reduced_motion='reduce'); wrong = []
+    for w, h in ((844, 390), (1024, 560), (1366, 620)):
+        await page.set_viewport_size({'width': w, 'height': h}); await page.goto(url + 'faq.html')
+        for link in await page.locator('.faq-nav a').all():
+            await link.click(); await page.wait_for_timeout(200); want, got = await link.inner_text(), await page.inner_text('.faq-nav [aria-current]')
+            if want != got: wrong.append(f'{w}x{h}: {want} > {got}')
+    check(f'{tag}: القائمة تميّز القسم الصحيح على الشاشات القصيرة', not wrong, ' / '.join(wrong))
+    await page.set_viewport_size({'width': size[0], 'height': size[1]})
     # لوحة المفاتيح: الإطار واضح على الخلفية الفاتحة، والسؤال لا يختفي تحت الشريط عند الرجوع إلى الأعلى
     await page.emulate_media(reduced_motion='reduce'); await page.goto(url + 'faq.html'); await page.focus('.still .btn'); rings = []
     for _ in range(20): await page.keyboard.press('Shift+Tab'); await page.wait_for_timeout(60); rings.append(await page.evaluate(RING))

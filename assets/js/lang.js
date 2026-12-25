@@ -212,6 +212,9 @@ export function run(ast) {
   const tick = (line) => { if (++steps > MAX_STEPS) throw new LangError('البرنامج طويل جداً. جرّب رقماً أصغر', line); };
   const num = (v, line) => { if (typeof v !== 'number' || !Number.isFinite(v)) throw new LangError('هذا الأمر يحتاج إلى رقم', line); return v; };
 
+  // القيمة كما يقرؤها الزائر: 242 لا 241.9999999999994، و«صحيح» لا true، وحدها أو موصولة بنص
+  const show = (v) => (typeof v === 'boolean' ? (v ? 'صحيح' : 'خطأ') : typeof v === 'number' ? String(+v.toFixed(4)) : v);
+
   const value = (e, env, line) => {
     switch (e.type) {
       case 'number': case 'string': return e.value;
@@ -222,7 +225,7 @@ export function run(ast) {
       case 'binary': {
         const a = value(e.left, env, line), b = value(e.right, env, line);
         if (e.op === '+' && (typeof a === 'string' || typeof b === 'string')) {
-          const text = `${a}${b}`;
+          const text = show(a) + show(b);
           if (text.length > MAX_TEXT) throw new LangError('النص طويل جداً. جرّب نصاً أقصر أو تكراراً أقل', line);
           return text;
         }
@@ -257,7 +260,7 @@ export function run(ast) {
         case 'color': pen.color = s.value; break;
         case 'print': {
           const v = value(s.arg, env, s.line);
-          if (output.length < 100) output.push(typeof v === 'boolean' ? (v ? 'صحيح' : 'خطأ') : typeof v === 'number' ? String(+v.toFixed(4)) : v);
+          if (output.length < 100) output.push(show(v));
           break;
         }
         case 'assign': env.set(s.name, value(s.value, env, s.line)); break;
