@@ -174,7 +174,7 @@ figure{margin:0}figcaption{margin-top:18px;color:var(--soft);display:flex;flex-w
 .who h2{font-size:clamp(2.2rem,5vw,3.6rem)}.role{font-weight:600;color:var(--blue);font-size:1.2rem;margin:.2em 0 .8em}.who .cta{margin-top:26px}
 .cv{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(28px,4vw,52px);margin-top:clamp(48px,6vw,80px)}
 .cv h3{font-size:1.3rem;padding-bottom:12px;border-bottom:2px solid var(--ink)}
-.cv li{padding:14px 0;border-bottom:1px solid var(--line);color:var(--soft);line-height:1.65}.cv li>b{display:block;color:var(--ink);font-weight:600}
+.cv li{padding:14px 0;border-bottom:1px solid var(--line);color:var(--soft);line-height:1.65}.cv li>b{display:block;color:var(--ink);font-weight:600}.years{white-space:nowrap}
 
 /* السعر */
 .pricing{display:grid;grid-template-columns:1fr 1fr;background:var(--space);color:#fff;border-radius:24px;overflow:hidden}

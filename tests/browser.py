@@ -32,6 +32,9 @@ def serve():
 
 
 # نص مباشر بجانب كلمة معزولة داخل flex أو grid ينقسم إلى أعمدة وتتفكك الجملة
+YEARS = r"""(() => { const w = document.createTreeWalker(document.querySelector('.cv'), 4); let n, found = 0, split = 0;
+  while (n = w.nextNode()) for (const m of n.data.matchAll(/\d{4}\s–\s\d{4}/g)) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); found++; if (new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size > 1) split++; }
+  return [found, split]; })()"""
 SPLIT = '''[...document.querySelectorAll('body *')].filter(e => /flex|grid/.test(getComputedStyle(e).display)
   && e.querySelector(':scope>bdi') && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => e.textContent.trim().slice(0, 40)).join(' / ')'''
 
@@ -210,6 +213,14 @@ async def visit(browser, url, size, mobile):
         await page.set_viewport_size({'width': w, 'height': size[1]})
         if await page.evaluate("[...document.querySelectorAll('.fine bdi')].some((e) => e.getClientRects().length !== 1)") or not await fits(): broken.append(w)
     check(f'{tag}: رقم الهاتف في تفاصيل الدفعات لا ينقسم', not broken, str(broken))
+
+    # فترة مثل «2020 – 2021» تبقى في سطر واحد، فلا يُقرأ كل عام وحده
+    broken = []
+    for w in (320, 360, 390, 430, 768, 941, 1024, 1100, 1280, 1440, 1920):
+        await page.set_viewport_size({'width': w, 'height': size[1]})
+        n = await page.evaluate(YEARS)
+        if n != [2, 0] or not await fits(): broken.append((w, n))
+    check(f'{tag}: السنوات في قسم المدرب لا تنقسم', not broken, str(broken))
     await page.set_viewport_size({'width': size[0], 'height': size[1]})
 
     # من يكبّر خط المتصفح يجب أن يصل إلى أزرار الغلاف والقائمة: لا يغطيها رائد الفضاء ولا تخرج من الشاشة
